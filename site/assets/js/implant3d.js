@@ -29,7 +29,7 @@
     var seed = 11; function R() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
 
     var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    var DPR_HI = Math.min(window.devicePixelRatio || 1, 1.25), DPR_LO = Math.min(window.devicePixelRatio || 1, 1) * 0.7, dprNow = DPR_HI;
+    var DPR_HI = Math.min(window.devicePixelRatio || 1, 1.1), DPR_LO = Math.min(window.devicePixelRatio || 1, 1) * 0.7, dprNow = DPR_HI;
     renderer.setPixelRatio(DPR_HI);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -464,7 +464,7 @@
       var w = holder.clientWidth, h = holder.clientHeight; if (!w || !h) return;
       renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); sig = ''; kick();
     }
-    function quality(lo) { var d = lo ? DPR_LO : DPR_HI; if (d === dprNow) return; dprNow = d; renderer.setPixelRatio(d); renderer.setSize(holder.clientWidth, holder.clientHeight, false); sig = ''; }
+    function quality(lo) { return; var d = lo ? DPR_LO : DPR_HI; if (d === dprNow) return; dprNow = d; renderer.setPixelRatio(d); renderer.setSize(holder.clientWidth, holder.clientHeight, false); sig = ''; }
     window.addEventListener('resize', resize, { passive: true });
 
     function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }

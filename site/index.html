@@ -8,9 +8,8 @@
 <link rel="preload" as="font" type="font/woff2" href="./assets/font/rosario-latin.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="./assets/font/source-sans-latin.woff2" crossorigin>
 <link rel="preload" as="image" href="./assets/img/walk/start.webp" imagesrcset="./assets/img/walk/start-m.webp 960w, ./assets/img/walk/start.webp 1672w" imagesizes="(max-aspect-ratio: 16/9) 178vh, 100vw">
 <link rel="stylesheet" href="./assets/css/site.css">
-<script>window.__ZD_THREE = new URL('./assets/js/three.min.js', location.href).href;</script>
 <script defer src="./assets/js/site.js"></script>
-<script defer src="./assets/js/explorer3d.js"></script>
+<script defer src="./assets/js/help.js"></script>
 <script defer src="./assets/js/walk.js"></script>
 </head>
 <body>
@@ -69,20 +68,28 @@
 </section>
 
 
-<section class="zd-ex zd-bleed" aria-labelledby="zd-ex-h">
-<div class="zd-ex-wrap">
-<div class="zd-ex-side">
-<h2 id="zd-ex-h" style="margin: 0; font-weight: 700; font-size: clamp(30px, 3vw, 42px); line-height: 1.08; letter-spacing: -0.012em; color: #1F3567">What do you need help with?</h2>
-<p class="zd-ex-lead">Choose what is bothering you and see how it is treated.</p>
-<ul class="zd-ex-list"><li><button type="button" class="zd-ex-row is-on" data-m="implants" aria-pressed="true"><span class="zd-ex-need">A missing tooth</span><span class="zd-ex-tr">Dental implants</span></button></li><li><button type="button" class="zd-ex-row" data-m="emergency" aria-pressed="false"><span class="zd-ex-need">Pain or a broken tooth</span><span class="zd-ex-tr">Emergency care</span></button></li><li><button type="button" class="zd-ex-row" data-m="invisalign" aria-pressed="false"><span class="zd-ex-need">Crooked or gapped teeth</span><span class="zd-ex-tr">Invisalign</span></button></li><li><button type="button" class="zd-ex-row" data-m="veneers" aria-pressed="false"><span class="zd-ex-need">Chipped or uneven front teeth</span><span class="zd-ex-tr">Veneers</span></button></li><li><button type="button" class="zd-ex-row" data-m="whitening" aria-pressed="false"><span class="zd-ex-need">Stained or dull teeth</span><span class="zd-ex-tr">Teeth whitening</span></button></li><li><button type="button" class="zd-ex-row" data-m="restorative" aria-pressed="false"><span class="zd-ex-need">A worn or cracked tooth</span><span class="zd-ex-tr">Crowns and fillings</span></button></li><li><button type="button" class="zd-ex-row" data-m="perio" aria-pressed="false"><span class="zd-ex-need">Red or bleeding gums</span><span class="zd-ex-tr">Gum treatment</span></button></li><li><button type="button" class="zd-ex-row" data-m="family" aria-pressed="false"><span class="zd-ex-need">Check-ups for the whole family</span><span class="zd-ex-tr">Family dentistry</span></button></li></ul>
+<section class="zd-help zd-bleed" aria-labelledby="zd-help-h">
+<div class="zd-help-side">
+<h2 id="zd-help-h">What do you need help with?</h2>
+<p class="zd-help-lead">Choose what is bothering you and see how it is treated.</p>
+<ul class="zd-help-list">
+<li class="zd-help-row is-on" data-m="implants"><h3><button type="button" aria-expanded="true" aria-controls="zd-help-implants">A missing tooth</button></h3><div class="zd-help-panel" id="zd-help-implants"><div class="zd-help-in"><p><b>Dental implants.</b> A missing tooth is replaced with an implant post, a connector and a crown.</p><a href="./dental-implants/">Read about dental implants</a></div></div></li>
+<li class="zd-help-row" data-m="emergency"><h3><button type="button" aria-expanded="false" aria-controls="zd-help-emergency">Pain or a broken tooth</button></h3><div class="zd-help-panel" id="zd-help-emergency"><div class="zd-help-in"><p><b>Emergency care.</b> A cracked or painful tooth needs to be seen soon. Call us and we will help you plan what to do next.</p><a href="./dental-emergencies/">See emergency care</a></div></div></li>
+<li class="zd-help-row" data-m="invisalign"><h3><button type="button" aria-expanded="false" aria-controls="zd-help-invisalign">Crooked or gapped teeth</button></h3><div class="zd-help-panel" id="zd-help-invisalign"><div class="zd-help-in"><p><b>Invisalign.</b> Clear aligners move crooked teeth into line, step by step.</p><a href="./services/invisalign-and-clear-aligners/">Read about Invisalign</a></div></div></li>
+<li class="zd-help-row" data-m="veneers"><h3><button type="button" aria-expanded="false" aria-controls="zd-help-veneers">Chipped or uneven front teeth</button></h3><div class="zd-help-panel" id="zd-help-veneers"><div class="zd-help-in"><p><b>Veneers.</b> Thin porcelain shells cover chipped, uneven or stained front teeth.</p><a href="./services/dental-veneers/">Read about veneers</a></div></div></li>
+<li class="zd-help-row" data-m="whitening"><h3><button type="button" aria-expanded="false" aria-controls="zd-help-whitening">Stained or dull teeth</button></h3><div class="zd-help-panel" id="zd-help-whitening"><div class="zd-help-in"><p><b>Teeth whitening.</b> Whitening lifts stains for a brighter shade.</p><a href="./services/teeth-whitening/">Read about teeth whitening</a></div></div></li>
+<li class="zd-help-row" data-m="restorative"><h3><button type="button" aria-expanded="false" aria-controls="zd-help-restorative">A worn or cracked tooth</button></h3><div class="zd-help-panel" id="zd-help-restorative"><div class="zd-help-in"><p><b>Crowns and fillings.</b> A crown covers and protects a worn or cracked tooth.</p><a href="./services/restorative-dentistry/">Read about crowns and fillings</a></div></div></li>
+<li class="zd-help-row" data-m="perio"><h3><button type="button" aria-expanded="false" aria-controls="zd-help-perio">Red or bleeding gums</button></h3><div class="zd-help-panel" id="zd-help-perio"><div class="zd-help-in"><p><b>Gum treatment.</b> Gum treatment helps red, sore or bleeding gums get back to health.</p><a href="./services/periodontal-treatments-at-zuri-dental-in-rockville-md/">Read about gum treatment</a></div></div></li>
+<li class="zd-help-row" data-m="family"><h3><button type="button" aria-expanded="false" aria-controls="zd-help-family">Check-ups for the whole family</button></h3><div class="zd-help-panel" id="zd-help-family"><div class="zd-help-in"><p><b>Family dentistry.</b> Regular check-ups look at every tooth and the gums, for children and adults.</p><a href="./services/preventive-dentistry-for-all-ages-in-rockville-md/">Read about family dentistry</a></div></div></li>
+</ul>
 </div>
-<div class="zd-ex-stage">
-<div class="zd-ex-canvas"><picture><source media="(max-width: 900px)" srcset="./assets/img/poster-home-m.webp"><img class="zd-poster" src="./assets/img/poster-home-d.webp" alt="" aria-hidden="true" decoding="async"></picture><div class="zd-ex-step" aria-hidden="true"><b></b><span></span></div><div class="zd-ex-fallback" aria-hidden="true"><span class="zd-load"></span></div></div>
-<div class="zd-ex-notes" aria-live="polite"><div class="zd-ex-note is-on"><h3>Dental implants</h3><p>A missing tooth is replaced with an implant post, a connector and a crown.</p><a href="./dental-implants/">Read about dental implants <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div><div class="zd-ex-note"><h3>Emergency care</h3><p>A cracked or painful tooth needs to be seen soon. Call us and we will help you plan what to do next.</p><a href="./dental-emergencies/">See emergency care <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div><div class="zd-ex-note"><h3>Invisalign</h3><p>Clear aligners move crooked teeth into line, step by step.</p><a href="./services/invisalign-and-clear-aligners/">Read about Invisalign <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div><div class="zd-ex-note"><h3>Veneers</h3><p>Thin porcelain shells cover chipped, uneven or stained front teeth.</p><a href="./services/dental-veneers/">Read about veneers <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div><div class="zd-ex-note"><h3>Teeth whitening</h3><p>Whitening lifts stains for a brighter shade.</p><a href="./services/teeth-whitening/">Read about teeth whitening <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div><div class="zd-ex-note"><h3>Crowns and fillings</h3><p>A crown covers and protects a worn or cracked tooth.</p><a href="./services/restorative-dentistry/">Read about crowns and fillings <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div><div class="zd-ex-note"><h3>Gum treatment</h3><p>Gum treatment helps red, sore or bleeding gums get back to health.</p><a href="./services/periodontal-treatments-at-zuri-dental-in-rockville-md/">Read about gum treatment <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div><div class="zd-ex-note"><h3>Family dentistry</h3><p>Regular check-ups look at every tooth and the gums, for children and adults.</p><a href="./services/preventive-dentistry-for-all-ages-in-rockville-md/">Read about family dentistry <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div></div>
-<p class="zd-ex-fine">Illustration, not to scale.</p>
-</div>
-</div>
+<div class="zd-help-home"><div class="zd-help-stage" data-src="./assets/img/help/">
+<div class="zd-help-view"><img src="./assets/img/help/implants.webp" alt="" width="880" height="820" loading="lazy" decoding="async">
+<video muted playsinline preload="none" aria-hidden="true" width="880" height="820"></video></div>
+<div class="zd-help-foot"><span class="zd-help-cap" aria-hidden="true"></span><span class="zd-help-bars" aria-hidden="true"></span><small>Illustration, not to scale.</small></div>
+</div></div>
 </section>
+
 
 <section class="zd-g" style="margin-top: 8px">
 <div class="zd-s4" style="border-radius: 4px; overflow: hidden; min-height: 440px"><img src="./assets/img/dr-maina-portrait-800.webp" srcset="./assets/img/dr-maina-portrait-480.webp 480w, ./assets/img/dr-maina-portrait-800.webp 800w" sizes="(max-width: 1100px) 100vw, 34vw" alt="Portrait of Dr. Rahimah Maina, DDS, General Dentist at Zuri Dental" width="800" height="1000" style="display: block; width: 100%; height: 100%; min-height: 440px; object-fit: cover; object-position: 50% 20%" loading="lazy" decoding="async"></div>
@@ -166,9 +173,7 @@
 </div>
 </section>
 
-<section id="book" class="zd-3d zd-book zd-bleed" style="scroll-margin-top: 90px">
-<div class="zd-bk-sun" aria-hidden="true"></div>
-<img class="zd-bk-leaf" src="./assets/img/decor-olive-400.webp" alt="" width="720" height="720" aria-hidden="true" loading="lazy" decoding="async">
+<section id="book" class="zd-book zd-bleed" style="scroll-margin-top: 90px">
 <div class="zd-bk-card">
 <div class="zd-bk-top">
 <form class="zd-form zd-bk-formin">
@@ -206,7 +211,6 @@
 </div>
 </div>
 </div>
-<img class="zd-bk-leaf zd-bk-leaf-l" src="./assets/img/decor-olive-400.webp" alt="" width="720" height="720" aria-hidden="true" loading="lazy" decoding="async">
 </section>
 <footer class="zd-ft zd-bleed">
 <div class="zd-ft-stage">

@@ -17,12 +17,12 @@
   /* ---------- text cards and progress marker ---------- */
   var CARD = [[-1, -1, 0.1, 0.17], [0.47, 0.52, 0.62, 0.67], [0.9, 0.95, 2, 3]];
   var STOP = [0, 0.4, 0.78, 1];
-  var next = sec.nextElementSibling, shade = sec.querySelector('.zd-walk-shade'), rail = sec.querySelector('.zd-walk-steps'), TOT = 4.6, split = 1;
-  function parts(p) { var u = p * TOT, B = TOT - 1.3; return { q: Math.min(1, u / B), v: reduce ? 0 : Math.max(0, u - B) }; }
+  var TAIL = 0.7, next = document.querySelector('.zd-help'), shade = sec.querySelector('.zd-walk-shade'), rail = sec.querySelector('.zd-walk-steps'), TOT = 4.6, split = 1;
+  function parts(p) { var u = p * TOT, B = TOT - TAIL; return { q: Math.min(1, u / B), v: reduce ? 0 : Math.max(0, u - B) }; }
   function ui(all) {
-    var m = parts(all), p = m.q, v = m.v, gone = sm(0.06, 0.28, v);
-    if (!reduce && next) { var n = sm(0.6, 1.12, v); next.style.opacity = n > 0.995 ? '' : n.toFixed(3); next.style.pointerEvents = n < 0.6 ? 'none' : ''; }
-    var lit = cl((v - 0.05) / 0.85); stage.classList.toggle('is-lit', lit > 0.998); if (next && !reduce) next.classList.toggle('is-merging', lit <= 0.998);
+    var m = parts(all), p = m.q, v = m.v, gone = sm(0.02, 0.17, v);
+    if (!reduce && next) { var n = sm(0.23, 0.5, v); next.style.opacity = n > 0.995 ? '' : n.toFixed(3); next.style.pointerEvents = n < 0.6 ? 'none' : ''; }
+    var lit = cl((v - 0.03) / 0.52); stage.classList.toggle('is-lit', lit > 0.998); if (next && !reduce && next.classList.contains('is-merging') !== (lit <= 0.998)) { next.classList.toggle('is-merging', lit <= 0.998); if (lit > 0.998) next.dispatchEvent(new Event('zd-lit')); }
     shade.style.opacity = rail.style.opacity = (1 - gone).toFixed(3);
     for (var i = 0; i < cards.length; i++) {
       var a = CARD[i], o = (a[0] < 0 ? 1 : sm(a[0], a[1], p)) * (1 - sm(a[2], a[3], p)) * (i === 2 ? 1 - gone : 1), c = cards[i];
@@ -153,11 +153,11 @@ void main(){
     if (count >= 24) { if (slow > 9 && budget > 5e5) { budget *= 0.62; size(); render(cur); } count = slow = 0; }
   }
   function render(all) {
-    if (!ok) return; var m = parts(all), p = m.q, drift = sm(0, 1.1, m.v); var W = cv.width, H = cv.height, s = Math.max(W / 1672, H / 941), z = path(p) + 0.5 * drift;
+    if (!ok) return; var m = parts(all), p = m.q, drift = sm(0, 0.6, m.v); var W = cv.width, H = cv.height, s = Math.max(W / 1672, H / 941), z = path(p) + 0.5 * drift;
     var y = Y[0] + (Y[1] - Y[0]) * sm(-1, 0.6, z) + (Y[2] - Y[1]) * sm(ZB - 1, ZB + 0.2, z);
     var v = 430 + (400 - 430) * sm(-1.5, 0.6, z) + (380 - 400) * sm(ZB - 1, ZB + 0.2, z);
-    gl.uniform2f(U.R, W, H); gl.uniform3f(U.C, -0.42 * drift, y, z); gl.uniform1f(U.L, cl((m.v - 0.05) / 0.85)); gl.uniform1f(U.SP, split); gl.uniform1f(U.F, FSRC * s); gl.uniform1f(U.PY, H / 2 + (470.5 - v) * s);
-    gl.uniform1f(U.O1, sm(0.25, 0.385, p)); gl.uniform1f(U.O2, sm(0.665, 0.785, p)); if (m.v < 0.8983) gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform2f(U.R, W, H); gl.uniform3f(U.C, -0.42 * drift, y, z); gl.uniform1f(U.L, cl((m.v - 0.03) / 0.52)); gl.uniform1f(U.SP, split); gl.uniform1f(U.F, FSRC * s); gl.uniform1f(U.PY, H / 2 + (470.5 - v) * s);
+    gl.uniform1f(U.O1, sm(0.25, 0.385, p)); gl.uniform1f(U.O2, sm(0.665, 0.785, p)); if (m.v < 0.548) gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function start(done) {
     try { gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' }); } catch (e) { }

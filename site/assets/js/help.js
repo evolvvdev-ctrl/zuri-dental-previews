@@ -82,6 +82,9 @@
     if (k === 'ArrowLeft') turn(-0.2, 0); else if (k === 'ArrowRight') turn(0.2, 0); else if (k === 'ArrowUp') turn(0, -0.12); else if (k === 'ArrowDown') turn(0, 0.12); else if (k === '+' || k === '=') zoom(ctl.zoomT * 1.25); else if (k === '-') zoom(ctl.zoomT / 1.25); else h = 0;
     if (h) e.preventDefault();
   });
-  new IntersectionObserver(function (e) { var b = e[0].intersectionRect.height, v = b > 0.8 * Math.min(window.innerHeight, root.offsetHeight); if (v && !seen) { seen = true; if (live) begin(); } }, { threshold: [0.4, 0.6, 0.7, 0.8, 0.9, 1] }).observe(root);
+  var inView = false;
+  function ready() { if (inView && !seen && !root.classList.contains('is-merging')) { seen = true; if (live) begin(); } }
+  root.addEventListener('zd-lit', ready);
+  new IntersectionObserver(function (e) { inView = e[0].intersectionRect.height > 0.8 * Math.min(window.innerHeight, root.offsetHeight); ready(); }, { threshold: [0.4, 0.6, 0.7, 0.8, 0.9, 1] }).observe(root);
   pick(0);
 })();

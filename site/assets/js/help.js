@@ -1,47 +1,87 @@
-/* "What do you need help with?": one open row at a time, with a short film of that treatment. */
+/* "What do you need help with?": pick a problem, then turn, zoom and step through the 3D model. */
 (function () {
   var root = document.querySelector('.zd-help'); if (!root) return;
-  var rows = [].slice.call(root.querySelectorAll('.zd-help-row')), stage = root.querySelector('.zd-help-stage'), home = stage.parentNode;
-  var vid = stage.querySelector('video'), still = stage.querySelector('img'), cap = stage.querySelector('.zd-help-cap'), bars = stage.querySelector('.zd-help-bars');
-  var base = stage.getAttribute('data-src'), small = window.matchMedia('(max-width: 900px)'), reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var cur = 0, seen = false, near = false, steps = [], shown = -1, again = 0;
-  var STEPS = {
-    implants: [[0, 'A missing tooth'], [0.9, 'An implant post is placed'], [2.35, 'A connector is added'], [3, 'A crown is fitted']],
-    emergency: [[0, 'Sudden pain or a broken tooth'], [2.5, 'Call us and we help you plan the next step']],
-    invisalign: [[0, 'Crooked or gapped teeth'], [0.8, 'A clear aligner is fitted'], [1.3, 'Each new aligner moves the teeth a little'], [3.6, 'Straighter teeth']],
-    veneers: [[0, 'Chipped or uneven front teeth'], [0.8, 'The front surface is prepared'], [1.3, 'Veneers are placed and bonded'], [2.9, 'An even smile']],
-    whitening: [[0, 'Stained or dull teeth'], [0.8, 'Whitening gel is applied'], [1.4, 'The shade lifts'], [3.1, 'A brighter shade']],
-    restorative: [[0, 'A worn or cracked tooth'], [0.9, 'The tooth is shaped for a crown'], [1.6, 'A crown covers and protects it']],
-    perio: [[0, 'Red, swollen gums'], [0.9, 'The gums are cleaned and treated'], [3.1, 'Calmer, healthier gums']],
-    family: [[0, 'Every tooth is checked'], [2, 'The gums are checked too']]
+  function $(q) { return root.querySelector(q); }
+  function all(q) { return [].slice.call(root.querySelectorAll(q)); }
+  var opts = all('.zd-help-opt'), infos = all('.zd-help-info'), view = $('.zd-help-view'), still = $('.zd-help-still'), steps = $('.zd-help-steps'), list = $('.zd-help-list');
+  var now = $('.zd-help-now'), playB = $('[data-do=play]'), reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var S = {
+    implants: [3.95, [0, 'Missing tooth'], [0.9, 'Implant post placed'], [2.35, 'Connector added'], [3, 'Crown fitted']],
+    emergency: [3.6, [0, 'Sudden pain or a broken tooth'], [2.5, 'Call us and we help you plan the next step']],
+    invisalign: [4.3, [0, 'Crooked or gapped teeth'], [0.8, 'Clear aligner fitted'], [1.5, 'Teeth move a little at a time'], [3.6, 'Straighter teeth']],
+    veneers: [3, [0, 'Chipped or uneven teeth'], [0.8, 'Front surface prepared'], [1.3, 'Veneers bonded'], [2.85, 'An even smile']],
+    whitening: [3.5, [0, 'Stained or dull teeth'], [0.8, 'Whitening gel applied'], [1.4, 'The shade lifts'], [3.1, 'A brighter shade']],
+    restorative: [2.6, [0, 'Worn or cracked tooth'], [0.9, 'Tooth shaped for a crown'], [1.6, 'Crown covers and protects it']],
+    perio: [3.4, [0, 'Red, swollen gums'], [0.9, 'Gums cleaned and treated'], [3.1, 'Calmer, healthier gums']],
+    family: [3.7, [0, 'Every tooth is checked'], [2, 'The gums are checked too']]
   };
-  function name(i) { return rows[i].getAttribute('data-m'); }
-  function caption(t) {
-    var i = 0; while (i + 1 < steps.length && t - 0.15 >= steps[i + 1][0]) i++;
-    if (i === shown) return; shown = i; cap.textContent = steps[i][1];
-    [].forEach.call(bars.children, function (b, k) { b.className = k <= i ? 'is-on' : ''; });
+  var cur = 0, sg = [], dur = 1, end = 1, shown = -1, live = false, seen = false, ended = false;
+  var ctl = root._ctl = {
+    mode: 'implants', t: 0, playing: false, yaw: 0, pitch: 0, zoom: 1, yawT: 0, pitchT: 0, zoomT: 1,
+    tick: function (dt) {
+      var k = 1 - Math.exp(-dt * 16); this.yaw += (this.yawT - this.yaw) * k; this.pitch += (this.pitchT - this.pitch) * k; this.zoom += (this.zoomT - this.zoom) * k;
+      if (!this.busyView()) { this.yaw = this.yawT; this.pitch = this.pitchT; this.zoom = this.zoomT; }
+      if (this.playing) { this.t = Math.min(end, this.t + dt * 0.8); if (this.t >= end) { this.playing = false; ended = end >= dur; btn(); } }
+      mark();
+    },
+    busyView: function () { return Math.abs(this.yawT - this.yaw) > 0.001 || Math.abs(this.pitchT - this.pitch) > 0.001 || Math.abs(this.zoomT - this.zoom) > 0.002; },
+    busy: function () { return this.playing || this.busyView(); },
+    live: function () { live = true; if (seen) begin(); }
+  };
+  function kick() { if (root._zdKick) root._zdKick(); }
+  function btn() { playB.setAttribute('data-s', ctl.playing ? 'pause' : ended ? 'again' : 'play'); playB.querySelector('span').textContent = ctl.playing ? 'Pause' : ended ? 'Replay' : 'Play'; }
+  function mark() {
+    var i = 0; while (i + 1 < sg.length && ctl.t >= sg[i + 1][0]) i++;
+    [].forEach.call(steps.children, function (li, k) {
+      var a = sg[k][0], b = k + 1 < sg.length ? sg[k + 1][0] : dur; li.style.setProperty('--f', Math.max(0, Math.min(1, (ctl.t - a) / (b - a))).toFixed(3));
+      if (i !== shown) { li.classList.toggle('is-on', k === i); li.firstChild.setAttribute('aria-current', k === i ? 'step' : 'false'); }
+    });
+    if (i !== shown) now.textContent = sg[i][1]; shown = i;
   }
-  function play() { if (!seen || reduce || document.hidden) return; var p = vid.play(); if (p && p.catch) p.catch(function () { }); }
-  function load() {
-    var m = name(cur); steps = STEPS[m]; shown = -1; bars.innerHTML = steps.map(function () { return '<i></i>'; }).join('');
-    clearTimeout(again); vid.pause(); vid.classList.remove('is-on');
-    still.src = base + m + (reduce ? '-end' : '') + '.webp'; caption(reduce ? 99 : 0);
-    if (reduce || !near) return;
-    vid.src = base + m + '.mp4'; play();
+  function begin() { if (reduce) { ctl.t = 0.75; ctl.playing = false; } else { ctl.t = 0; end = dur; ended = false; ctl.playing = true; } btn(); mark(); kick(); }
+  function pick(i) {
+    cur = i; var m = opts[i].getAttribute('data-m'); ctl.mode = m; sg = S[m].slice(1); dur = end = S[m][0]; shown = -1;
+    opts.forEach(function (o, k) { o.setAttribute('aria-pressed', k === i ? 'true' : 'false'); });
+    infos.forEach(function (n, k) { n.classList.toggle('is-on', k === i); });
+    steps.innerHTML = sg.map(function (s) { return '<li><button type="button">' + s[1] + '</button></li>'; }).join('');
+    if (!live) still.src = still.getAttribute('data-src') + m + '.webp';
+    ctl.yawT = 0; ctl.pitchT = 0; ctl.zoomT = 1;
+    ctl.yaw = Math.atan2(Math.sin(ctl.yaw), Math.cos(ctl.yaw));
+    if (live) begin(); else { btn(); mark(); }
+    if (list.scrollWidth > list.clientWidth + 4) { var o = opts[i].parentNode; list.scrollTo({ left: o.offsetLeft - (list.clientWidth - o.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' }); }
   }
-  function open(i, user) {
-    if (i === cur && user) { vid.currentTime = 0; play(); return; }
-    cur = i;
-    rows.forEach(function (r, k) { var on = k === i; r.classList.toggle('is-on', on); r.querySelector('button').setAttribute('aria-expanded', on ? 'true' : 'false'); });
-    place(); load();
-  }
-  function place() { var to = small.matches ? rows[cur].querySelector('.zd-help-in') : home; if (stage.parentNode !== to) to.appendChild(stage); }
-  vid.addEventListener('playing', function () { vid.classList.add('is-on'); });
-  vid.addEventListener('timeupdate', function () { caption(vid.currentTime); });
-  vid.addEventListener('ended', function () { clearTimeout(again); again = setTimeout(function () { vid.currentTime = 0; play(); }, 2600); });
-  rows.forEach(function (r, i) { r.querySelector('button').addEventListener('click', function () { open(i, true); }); });
-  (small.addEventListener ? small.addEventListener.bind(small, 'change') : small.addListener.bind(small))(function () { place(); play(); });
-  new IntersectionObserver(function (e, o) { if (e[0].isIntersecting) { near = true; o.disconnect(); load(); } }, { rootMargin: '60% 0px' }).observe(root);
-  new IntersectionObserver(function (e) { seen = e[0].isIntersecting; if (seen) play(); else { vid.pause(); clearTimeout(again); } }, { threshold: 0.15 }).observe(root);
-  place(); steps = STEPS[name(0)]; load();
+  function used() { root.classList.add('is-used'); }
+  function zoom(z) { ctl.zoomT = Math.max(0.75, Math.min(3.2, z)); used(); kick(); }
+  function turn(dx, dy) { ctl.yawT = Math.max(-1.3, Math.min(1.3, ctl.yawT + dx)); ctl.pitchT = Math.max(-0.45, Math.min(0.75, ctl.pitchT + dy)); used(); kick(); }
+  opts.forEach(function (o, i) { o.addEventListener('click', function () { pick(i); }); });
+  steps.addEventListener('click', function (e) { // play just that step
+    var li = e.target.closest('li'); if (!li || !live) return; var k = [].indexOf.call(steps.children, li);
+    end = k + 1 < sg.length ? sg[k + 1][0] - 0.02 : dur; ctl.t = k ? sg[k][0] : 0; ended = false; ctl.playing = !reduce; if (reduce) ctl.t = end; btn(); mark(); kick();
+  });
+  playB.addEventListener('click', function () { if (!live) return; if (ctl.playing) ctl.playing = false; else { if (ended || ctl.t >= dur) ctl.t = 0; end = dur; ended = false; ctl.playing = true; } btn(); kick(); });
+  $('[data-do=in]').addEventListener('click', function () { zoom(ctl.zoomT * 1.4); });
+  $('[data-do=out]').addEventListener('click', function () { zoom(ctl.zoomT / 1.4); });
+  $('[data-do=reset]').addEventListener('click', function () { ctl.yaw = Math.atan2(Math.sin(ctl.yaw), Math.cos(ctl.yaw)); ctl.yawT = ctl.pitchT = 0; zoom(1); });
+  // drag to turn, two fingers or trackpad pinch to zoom. Normal page scrolling is never blocked.
+  var P = {}, gap = 0, z0 = 1;
+  function ids() { return Object.keys(P); }
+  function dist() { var k = ids(), a = P[k[0]], b = P[k[1]]; return Math.hypot(a.x - b.x, a.y - b.y); }
+  view.addEventListener('pointerdown', function (e) { if (!live || e.target.closest('button')) return; P[e.pointerId] = { x: e.clientX, y: e.clientY }; try { view.setPointerCapture(e.pointerId); } catch (er) { } if (ids().length === 2) { gap = dist(); z0 = ctl.zoomT; } view.classList.add('is-held'); });
+  view.addEventListener('pointermove', function (e) {
+    var p = P[e.pointerId]; if (!p) return; var dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (ids().length === 2) { if (gap > 0) zoom(z0 * dist() / gap); } else turn(dx * 0.0075, dy * 0.005);
+  });
+  function up(e) { delete P[e.pointerId]; gap = 0; if (!ids().length) view.classList.remove('is-held'); }
+  view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
+  view.addEventListener('touchmove', function (e) { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  view.addEventListener('wheel', function (e) { if (!e.ctrlKey || !live) return; e.preventDefault(); zoom(ctl.zoomT * Math.exp(-e.deltaY * 0.01)); }, { passive: false });
+  view.addEventListener('gesturestart', function (e) { e.preventDefault(); z0 = ctl.zoomT; }); view.addEventListener('gesturechange', function (e) { e.preventDefault(); if (ids().length < 2) zoom(z0 * e.scale); });
+  view.addEventListener('dblclick', function (e) { if (!e.target.closest('button')) zoom(ctl.zoomT > 1.3 ? 1 : 2.2); });
+  view.addEventListener('keydown', function (e) {
+    if (e.target !== view || !live) return; var k = e.key, h = 1;
+    if (k === 'ArrowLeft') turn(-0.2, 0); else if (k === 'ArrowRight') turn(0.2, 0); else if (k === 'ArrowUp') turn(0, -0.12); else if (k === 'ArrowDown') turn(0, 0.12); else if (k === '+' || k === '=') zoom(ctl.zoomT * 1.25); else if (k === '-') zoom(ctl.zoomT / 1.25); else h = 0;
+    if (h) e.preventDefault();
+  });
+  new IntersectionObserver(function (e) { var v = e[0].isIntersecting; if (v && !seen) { seen = true; if (live) begin(); } }, { threshold: 0.35 }).observe(root);
+  pick(0);
 })();

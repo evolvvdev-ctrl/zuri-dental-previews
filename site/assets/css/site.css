@@ -706,7 +706,7 @@ a.zd-card:hover,.zd-mcard:hover,.zd-chip:hover{transform:none;box-shadow:none!im
 /* 3D sections sit on plain white */
 .zd-imp3d,.zd-tr3d{background:#FFF}.zd-imp-stage::before{display:none}
 /* ===== walk through the clinic ===== */
-.zd-walk{position:relative;height:430vh;height:430svh;background:var(--navy)}
+.zd-walk{position:relative;height:560vh;height:560svh;background:var(--navy)}
 .zd-walk-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;isolation:isolate;background:var(--navy)}
 .zd-walk-still,.zd-walk-gl{position:absolute;inset:0;width:100%;height:100%;display:block}
 .zd-walk-still{object-fit:cover;object-position:50% 50%}
@@ -726,7 +726,7 @@ a.zd-card:hover,.zd-mcard:hover,.zd-chip:hover{transform:none;box-shadow:none!im
 .zd-walk-steps li.is-on span{opacity:1}
 .zd-walk.is-still{height:100vh;height:100svh}.zd-walk.is-still .zd-walk-steps{display:none}
 @media (max-width:900px){
-.zd-walk{height:380vh;height:380svh}
+.zd-walk{height:510vh;height:510svh}
 .zd-walk-card{left:12px!important;right:12px!important;width:auto;top:auto;bottom:88px;transform:none;gap:10px;padding:20px}
 .zd-root .zd-hcard-h{font-size:32px!important}
 .zd-walk-b h2,.zd-walk-c h2{font-size:25px!important}.zd-walk-b p,.zd-walk-c p{font-size:16px!important;line-height:1.5!important}
@@ -744,7 +744,8 @@ a.zd-card:hover,.zd-mcard:hover,.zd-chip:hover{transform:none;box-shadow:none!im
 /* sections far below wait until they are needed */
 .zd-visit,.zd-pay,.zd-ft{content-visibility:auto;contain-intrinsic-size:auto 800px}
 /* ===== what do you need help with: always one screen ===== */
-.zd-help{--g:max(24px,calc(50vw - 672px));--hh:88px;box-sizing:border-box;display:grid;grid-template-columns:minmax(400px,calc(var(--g) + 35vw)) minmax(0,1fr);height:100vh;height:100svh;min-height:600px;max-height:940px;background:#FFF;scroll-margin-top:0}
+.zd-help{--g:max(24px,calc(50vw - 672px));--hh:88px;box-sizing:border-box;display:grid;grid-template-columns:minmax(400px,calc(var(--g) + 35vw)) minmax(0,1fr);--hp:clamp(600px,100vh,940px);--hp:clamp(600px,100svh,940px);height:var(--hp);margin-top:calc(-1*var(--hp));position:relative;z-index:2;background:#FFF}
+.zd-walk.is-still+.zd-help{margin-top:0}
 .zd-help-side{display:flex;flex-direction:column;min-height:0;padding:var(--hh) 0 0}
 .zd-help h2{margin:0;padding:clamp(8px,2svh,24px) 28px clamp(10px,2svh,22px) var(--g);font-weight:700;font-size:clamp(30px,min(3.1vw,5.6svh),46px);line-height:1.04;letter-spacing:-.012em;color:var(--navy);text-wrap:balance}
 .zd-help-list{list-style:none;margin:0;padding:0;flex:1;min-height:0;display:grid;grid-template-rows:repeat(8,minmax(0,1fr))}
@@ -790,7 +791,7 @@ a.zd-card:hover,.zd-mcard:hover,.zd-chip:hover{transform:none;box-shadow:none!im
 .zd-help-info a:hover{color:var(--gold)}
 .zd-help-infos small{font-size:13px;color:#C9D4EA}
 @media (max-width:900px){
-.zd-help{--hh:84px;display:flex;flex-direction:column;height:calc(100vh - 80px);height:calc(100svh - 80px);min-height:560px;max-height:800px}
+.zd-help{--hh:84px;display:flex;flex-direction:column;--hp:clamp(560px,calc(100vh - 80px),800px);--hp:clamp(560px,calc(100svh - 80px),800px)}
 .zd-help-side{flex:none}
 .zd-help h2{padding:4px 16px 12px;font-size:clamp(24px,7vw,34px);white-space:nowrap}
 .zd-help-list{display:flex;flex:none;gap:8px;overflow-x:auto;padding:0 16px 12px;scroll-snap-type:x proximity;scrollbar-width:none;scroll-padding:0 16px}.zd-help-list::-webkit-scrollbar{display:none}
@@ -809,3 +810,7 @@ a.zd-card:hover,.zd-mcard:hover,.zd-chip:hover{transform:none;box-shadow:none!im
 }
 @media (max-width:900px) and (max-height:720px){.zd-help-hint{display:none}.zd-help-tools button{height:40px}.zd-help-infos small{display:none}}
 @media (prefers-reduced-motion:reduce){.zd-help *{transition:none!important}}
+.zd-walk-stage.is-lit{background:linear-gradient(90deg,#FFF var(--split,100%),var(--turq) 0)}
+.zd-walk-stage.is-lit .zd-walk-gl,.zd-walk-stage.is-lit .zd-walk-still{visibility:hidden}
+.zd-help.is-merging{background:none}
+@media (min-width:901px){.zd-help.is-merging .zd-help-stage,.zd-help.is-merging .zd-help-view{background:none}}

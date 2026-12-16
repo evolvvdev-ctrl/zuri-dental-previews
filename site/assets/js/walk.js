@@ -17,9 +17,15 @@
   /* ---------- text cards and progress marker ---------- */
   var CARD = [[-1, -1, 0.1, 0.17], [0.47, 0.52, 0.62, 0.67], [0.9, 0.95, 2, 3]];
   var STOP = [0, 0.4, 0.78, 1];
-  function ui(p) {
+  var next = sec.nextElementSibling, shade = sec.querySelector('.zd-walk-shade'), rail = sec.querySelector('.zd-walk-steps'), TOT = 4.6, split = 1;
+  function parts(p) { var u = p * TOT, B = TOT - 1.3; return { q: Math.min(1, u / B), v: reduce ? 0 : Math.max(0, u - B) }; }
+  function ui(all) {
+    var m = parts(all), p = m.q, v = m.v, gone = sm(0.06, 0.28, v);
+    if (!reduce && next) { var n = sm(0.6, 1.12, v); next.style.opacity = n > 0.995 ? '' : n.toFixed(3); next.style.pointerEvents = n < 0.6 ? 'none' : ''; }
+    var lit = cl((v - 0.05) / 0.85); stage.classList.toggle('is-lit', lit > 0.998); if (next && !reduce) next.classList.toggle('is-merging', lit <= 0.998);
+    shade.style.opacity = rail.style.opacity = (1 - gone).toFixed(3);
     for (var i = 0; i < cards.length; i++) {
-      var a = CARD[i], o = (a[0] < 0 ? 1 : sm(a[0], a[1], p)) * (1 - sm(a[2], a[3], p)), c = cards[i];
+      var a = CARD[i], o = (a[0] < 0 ? 1 : sm(a[0], a[1], p)) * (1 - sm(a[2], a[3], p)) * (i === 2 ? 1 - gone : 1), c = cards[i];
       c.style.opacity = o.toFixed(3); c.style.visibility = o < 0.01 ? 'hidden' : 'visible';
       c.style.translate = '0 ' + (reduce ? 0 : (1 - o) * (p > (a[0] + a[3]) / 2 ? -22 : 22)).toFixed(1) + 'px';
     }
@@ -34,7 +40,7 @@
   var VS = '#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
   var FS = `#version 300 es
 precision highp float; precision highp sampler2D;
-uniform vec2 R; uniform vec3 C; uniform float F,PY,O1,O2; uniform sampler2D B1,G1,D1,B2,G2,B3,G3,GL;
+uniform vec2 R; uniform vec3 C; uniform float F,PY,O1,O2,L,SP; uniform sampler2D B1,G1,D1,B2,G2,B3,G3,GL;
 out vec4 o;
 const vec2 S=vec2(1672.,941.); const float FS=1300.;
 // world: x right, y up, z forward. Floor y=0. Door 1 at z=0, door 2 at z=ZB, back wall at z=ZC
@@ -68,7 +74,7 @@ vec3 milk(vec3 ro,vec3 rd){ // view of the treatment room through frosted glass
   int s; float t=room(ro,rd,-486.*K3,564.*K3,337.*K3+E3.y,ZC,s); vec3 h=ro+rd*t;
   vec3 d=h-E3; float need=max(max(-d.y*FS/559.,d.y*FS/378.),abs(d.x)*FS/834.); if(d.z<need) d.z=need+(need-d.z)*.75; vec2 q=mir(P3+vec2(d.x,-d.y)*FS/d.z);
   return textureLod(GL,q/S,0.).rgb; }
-void main(){
+void scene(){
   vec2 f=gl_FragCoord.xy; vec3 rd=vec3((f.x-R.x*.5)/F,(f.y-PY)/F,1.); vec3 ro=C; vec4 A=vec4(0.); int s; float t; vec3 h;
   // reception
   if(ro.z<0.){
@@ -116,7 +122,15 @@ void main(){
   over(A,cut(G3,ro,rd,E3,P3,vec3(-9.,-.6,ZC-Z3*.27),vec3(9.,4.,ZC-Z3*.27+.001),vec4(640.,90.,1290.,925.)));
   t=room(ro,rd,-486.*K3,564.*K3,337.*K3+E3.y,ZC,s); h=ro+rd*t;
   vec3 c=s==0?textureLod(B3,vec2(836.+h.x/K3,722.-h.y/K3)/S,lod(Z3,t)).rgb:bgTex(B3,h,E3,P3,t); over(A,vec4(c,1.));
-  o=vec4(A.rgb,1.); }`;
+  o=vec4(A.rgb,1.); }
+// daylight from the window fills the room and settles into the colours of the next section
+void main(){
+  vec2 u=gl_FragCoord.xy/R; o=vec4(1.); if(L<.999) scene(); if(L<=0.) return;
+  vec2 as=vec2(min(R.x/R.y,1.8),1.); float d=length((u-vec2(.06,.66))*as),far=length(vec2(.94,.66)*as);
+  float b=smoothstep(0.,1.,L*1.5*(far*1.15+1.)-d*1.15); vec3 c=o.rgb;
+  c=1.-(1.-c)*(1.-b*.55); c=mix(c,vec3(1.,.992,.972),b*b);
+  float w=mix(.42,.0004,smoothstep(.35,1.,L)); vec3 next=SP>.99?vec3(1.):mix(vec3(1.),vec3(93.,205.,211.)/255.,smoothstep(SP-w,SP+w,u.x));
+  o=vec4(mix(c,next,smoothstep(.42,.97,L)),1.); }`;
 
   var gl, U = {}, ok = false, K1 = 1 / 228, K2 = 1.3 / 408, K3 = 0.00325, FSRC = 1300;
   var Z1 = FSRC * K1, ZB = FSRC * K2 - 0.5, Y = [220 * K1, 332 * K2, 342 * K3];
@@ -136,14 +150,14 @@ void main(){
   }
   function pace(ms) { // keeps motion smooth: if frames run late, draw slightly fewer pixels
     if (ms > 200) return; count++; if (ms > 22) slow++;
-    if (count >= 24) { if (slow > 9 && budget > 5e5) { budget *= 0.62; size(); } count = slow = 0; }
+    if (count >= 24) { if (slow > 9 && budget > 5e5) { budget *= 0.62; size(); render(cur); } count = slow = 0; }
   }
-  function render(p) {
-    if (!ok) return; var W = cv.width, H = cv.height, s = Math.max(W / 1672, H / 941), z = path(p);
+  function render(all) {
+    if (!ok) return; var m = parts(all), p = m.q, drift = sm(0, 1.1, m.v); var W = cv.width, H = cv.height, s = Math.max(W / 1672, H / 941), z = path(p) + 0.5 * drift;
     var y = Y[0] + (Y[1] - Y[0]) * sm(-1, 0.6, z) + (Y[2] - Y[1]) * sm(ZB - 1, ZB + 0.2, z);
     var v = 430 + (400 - 430) * sm(-1.5, 0.6, z) + (380 - 400) * sm(ZB - 1, ZB + 0.2, z);
-    gl.uniform2f(U.R, W, H); gl.uniform3f(U.C, 0, y, z); gl.uniform1f(U.F, FSRC * s); gl.uniform1f(U.PY, H / 2 + (470.5 - v) * s);
-    gl.uniform1f(U.O1, sm(0.25, 0.385, p)); gl.uniform1f(U.O2, sm(0.665, 0.785, p)); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform2f(U.R, W, H); gl.uniform3f(U.C, -0.42 * drift, y, z); gl.uniform1f(U.L, cl((m.v - 0.05) / 0.85)); gl.uniform1f(U.SP, split); gl.uniform1f(U.F, FSRC * s); gl.uniform1f(U.PY, H / 2 + (470.5 - v) * s);
+    gl.uniform1f(U.O1, sm(0.25, 0.385, p)); gl.uniform1f(U.O2, sm(0.665, 0.785, p)); if (m.v < 0.8983) gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function start(done) {
     try { gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' }); } catch (e) { }
@@ -155,7 +169,7 @@ void main(){
     function ready0() {
     gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     var a = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    ['R', 'C', 'F', 'PY', 'O1', 'O2'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+    ['R', 'C', 'F', 'PY', 'O1', 'O2', 'L', 'SP'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
     var T = { B1: 'r1-bg', G1: 'r1-fg', D1: 'r1-door', B2: 'r2-bg', G2: 'r2-fg', B3: 'r3-bg', G3: 'r3-fg', GL: 'glass' }, n = 0, names = Object.keys(T);
     function put(i, im) {
       gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
@@ -175,7 +189,7 @@ void main(){
 
   /* ---------- scroll ---------- */
   var raf = 0, near = true, cur = -1, then = 0, span = 1, top = 0;
-  function measure() { span = Math.max(1, sec.offsetHeight - stage.offsetHeight); top = sec.getBoundingClientRect().top + window.pageYOffset; }
+  function measure() { span = Math.max(1, sec.offsetHeight - stage.offsetHeight); TOT = Math.max(2, span / stage.offsetHeight); var nx = next && next.querySelector('.zd-help-stage'), w = stage.clientWidth; split = nx && w > 900 ? nx.offsetLeft / w : 1; stage.style.setProperty('--split', split < 1 ? nx.offsetLeft + 'px' : '100%'); top = sec.getBoundingClientRect().top + window.pageYOffset; }
   function tick(now) {
     raf = 0; now = now || performance.now(); var t = cl((window.pageYOffset - top) / span), ms = now - then, moving = then && ms < 200; then = now; if (cur < 0) cur = t;
     var d = t - cur; cur = Math.abs(d) < 0.0003 || reduce ? t : cur + d * (1 - Math.exp(-(moving ? ms : 16) / 55));

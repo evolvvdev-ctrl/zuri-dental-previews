@@ -582,10 +582,11 @@
     }
     function kick() { if (!raf && visible) raf = requestAnimationFrame(frame); }
     root._zdKick = kick; root._zdFrame = function () { frame(performance.now()); };
-    await nap(); ctl.t = 0.8; renderer.render(scene, camera); ctl.t = 0; ctl.live();
+    function flush() { var g = renderer.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); } // finish drawing now, not when it first scrolls into view
+    await nap(); ctl.t = 0.8; renderer.render(scene, camera); flush(); await nap(); ctl.t = 0; ctl.live();
     var io = new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible) { last = 0; kick(); } else clearTimeout(root._zdAuto); }, { rootMargin: '0px 0px' });
     io.observe(root);
-    frame(performance.now()); root.classList.add('is-live');
+    frame(performance.now()); flush(); root.classList.add('is-live');
     var onScroll = function () { };
     window.addEventListener('scroll', onScroll, { passive: true, capture: true });
     var prevStop = self._stop;

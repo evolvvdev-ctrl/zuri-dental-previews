@@ -1,63 +1,188 @@
+/* Zuri Dental: scroll-driven walk through the clinic.
+   Each room photo is projected onto simple 3D room shapes and one camera moves through them.
+   Falls back to a plain picture when WebGL2 is missing or the visitor prefers less motion. */
 (function () {
   var sec = document.querySelector('.zd-walk');
   if (!sec || sec.dataset.ready) return;
   sec.dataset.ready = '1';
-  var stage = sec.querySelector('.zd-walk-stage');
-  var rooms = Array.prototype.slice.call(sec.querySelectorAll('.zd-walk-room'));
-  var imgs = rooms.map(function (r) { return r.querySelector('img'); });
-  var cards = Array.prototype.slice.call(sec.querySelectorAll('.zd-walk-card'));
-  var steps = Array.prototype.slice.call(sec.querySelectorAll('.zd-walk-steps li'));
-  var rail = sec.querySelector('.zd-walk-steps');
-  var bloom = sec.querySelector('.zd-walk-bloom');
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var self = this || window;
-  // the next two rooms load on the first scroll, or once the page has settled
-  var woke = false;
-  function wake() { if (woke) return; woke = true; imgs.forEach(function (im) { im.loading = 'eager'; }); window.removeEventListener('scroll', wake, true); }
-  window.addEventListener('scroll', wake, { passive: true, capture: true });
-  setTimeout(wake, 4000);
+  var stage = sec.querySelector('.zd-walk-stage'), cv = sec.querySelector('.zd-walk-gl');
+  var cards = [].slice.call(sec.querySelectorAll('.zd-walk-card'));
+  var marks = [].slice.call(sec.querySelectorAll('.zd-walk-steps li'));
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var base = sec.getAttribute('data-walk') || './assets/img/walk/';
+
   function cl(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
   function sm(a, b, x) { var t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); }
-  // timeline (0 to 1 over the scroll of the section)
-  var ROOM = [[0, 0, 0.3, 0.38], [0.3, 0.38, 0.62, 0.7], [0.62, 0.7, 1.1, 1.2]];   // fade in from, to; fade out from, to
-  var ZOOM = [[0, 0.38, 1, 1.22], [0.3, 0.7, 1.04, 1.7], [0.62, 1, 1.02, 2.6]];   // scale from p0 to p1
-  var CARD = [[-1, -1, 0.14, 0.24], [0.38, 0.44, 0.56, 0.62], [0.68, 0.73, 0.81, 0.86]];
-  function draw(p) {
-    var i, a, z, o;
-    for (i = 0; i < 3; i++) {
-      a = ROOM[i]; o = (i === 0 ? 1 : sm(a[0], a[1], p)) * (1 - sm(a[2], a[3], p));
-      if (i === 2) o = sm(a[0], a[1], p);
-      rooms[i].style.opacity = o.toFixed(3);
-      var hid = o < 0.002 ? 'hidden' : 'visible'; if (rooms[i].style.visibility !== hid) rooms[i].style.visibility = hid;
-      z = ZOOM[i]; var k = reduce ? 0 : sm(z[0], z[1], p);
-      imgs[i].style.transform = 'scale(' + (z[2] + (z[3] - z[2]) * k).toFixed(4) + ')';
+
+  /* ---------- text cards and progress marker ---------- */
+  var CARD = [[-1, -1, 0.1, 0.17], [0.47, 0.52, 0.62, 0.67], [0.9, 0.95, 2, 3]];
+  var STOP = [0, 0.4, 0.78, 1];
+  function ui(p) {
+    for (var i = 0; i < cards.length; i++) {
+      var a = CARD[i], o = (a[0] < 0 ? 1 : sm(a[0], a[1], p)) * (1 - sm(a[2], a[3], p)), c = cards[i];
+      c.style.opacity = o.toFixed(3); c.style.visibility = o < 0.01 ? 'hidden' : 'visible';
+      c.style.translate = '0 ' + (reduce ? 0 : (1 - o) * (p > (a[0] + a[3]) / 2 ? -22 : 22)).toFixed(1) + 'px';
     }
-    var cur = p < 0.34 ? 0 : p < 0.66 ? 1 : 2;
-    for (i = 0; i < 3; i++) {
-      a = CARD[i]; o = (a[0] < 0 ? 1 : sm(a[0], a[1], p)) * (1 - sm(a[2], a[3], p));
-      var c = cards[i]; c.style.opacity = o.toFixed(3); var cv = o < 0.01 ? 'hidden' : 'visible'; if (c.style.visibility !== cv) c.style.visibility = cv;
-      var dy = reduce ? 0 : (1 - o) * (p > (a[0] + a[3]) / 2 ? -26 : 26);
-      c.style.translate = '0 ' + dy.toFixed(1) + 'px';
+    var cur = p < STOP[1] ? 0 : p < STOP[2] ? 1 : 2;
+    for (i = 0; i < marks.length; i++) {
+      marks[i].classList.toggle('is-on', i === cur);
+      marks[i].style.setProperty('--f', cl((p - STOP[i]) / (STOP[i + 1] - STOP[i])).toFixed(3));
     }
-    if (cur !== draw.cur) { draw.cur = cur; steps.forEach(function (s, k) { s.classList.toggle('is-on', k === cur); s.classList.toggle('is-done', k < cur); }); }
-    var b = sm(0.78, 1, p);
-    bloom.style.opacity = cl(b * 1.5).toFixed(3); bloom.style.transform = 'translate(-50%,-50%) scale(' + (0.25 + b * 1.9).toFixed(3) + ')';
-    rail.style.opacity = (1 - sm(0.6, 0.66, p)).toFixed(3);
   }
-  var raf = 0, visible = true, lastP = -1;
+
+  /* ---------- the rooms ---------- */
+  var VS = '#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+  var FS = `#version 300 es
+precision highp float; precision highp sampler2D;
+uniform vec2 R; uniform vec3 C; uniform float F,PY,O1,O2; uniform sampler2D B1,G1,D1,B2,G2,B3,G3;
+out vec4 o;
+const vec2 S=vec2(1672.,941.); const float FS=1300.;
+// world: x right, y up, z forward. Floor y=0. Door 1 at z=0, door 2 at z=ZB, back wall at z=ZC
+const float K1=1./228., K2=1.3/408., K3=.00325;
+const float Z1=FS*K1, Z2=FS*K2, Z3=FS*K3, T=.16;
+const float ZB=Z2-.5, ZC=ZB+Z3-.42;
+const vec3 E1=vec3(0.,220.*K1,-Z1), E2=vec3(0.,332.*K2,-.5), E3=vec3(0.,342.*K3,ZB-.42);
+const vec2 P1=vec2(837.,430.), P2=vec2(836.,400.), P3=vec2(836.,380.);
+vec2 px(vec3 h,vec3 e,vec2 p,out float off){ vec3 d=h-e; off=d.z; float z=max(d.z,.02); return p+vec2(d.x,-d.y)*FS/z; }
+float lod(float dz,float cz){ return max(0.,log2((FS/max(dz,.05))/(F/max(cz,.02))));}
+vec2 mir(vec2 q){ q=abs(q); vec2 m=S-1.; return m-abs(m-mod(q,2.*m)); }
+// point on floor, walls or ceiling in front of where the photo was taken: reuse the nearest visible strip
+vec3 bgTex(sampler2D t,vec3 h,vec3 e,vec2 p,float cz){
+  vec3 d=h-e; float need=max(max(-d.y*FS/(S.y-p.y-2.),d.y*FS/(p.y-2.)),abs(d.x)*FS/(min(p.x,S.x-p.x)-2.));
+  if(d.z<need){ d.z=need+(need-d.z)*.75; }
+  vec2 q=p+vec2(d.x,-d.y)*FS/d.z; return textureLod(t,mir(q)/S,lod(d.z,cz)).rgb; }
+// photo cut-out standing on a flat or box shape
+vec4 cut(sampler2D t,vec3 ro,vec3 rd,vec3 e,vec2 p,vec3 a,vec3 b,vec4 rect){
+  vec3 i=1./rd,u=(a-ro)*i,v=(b-ro)*i,n=min(u,v),x=max(u,v); float s=max(max(n.x,n.y),n.z),f=min(min(x.x,x.y),x.z);
+  if(s>f||f<0.||s<.01) return vec4(0.); vec3 h=ro+rd*s; float z; vec2 q=px(h,e,p,z);
+  if(z<.05||q.x<rect.x||q.y<rect.y||q.x>rect.z||q.y>rect.w) return vec4(0.);
+  vec4 c=textureLod(t,q/S,lod(z,s)); return vec4(c.rgb*c.a,c.a); }
+float over(inout vec4 A,vec4 c){ A+=c*(1.-A.a); return A.a; }
+// nearest side of a room. l,r,top are world sizes, zf is the back wall
+float room(vec3 ro,vec3 rd,float l,float r,float top,float zf,out int side){
+  float tx=rd.x>0.?(r-ro.x)/rd.x:(l-ro.x)/rd.x, ty=rd.y>0.?(top-ro.y)/rd.y:(-ro.y)/rd.y, tz=(zf-ro.z)/rd.z;
+  side=0; float t=tz; if(tx<t){t=tx;side=1;} if(ty<t){t=ty;side=2;} return t; }
+bool inD1(vec2 h){ return h.x>-99.*K1&&h.x<99.*K1&&h.y>3.*K1&&h.y<437.*K1; }
+bool inD2(vec2 h){ return h.x>-190.*K2&&h.x<196.*K2&&h.y>10.*K2&&h.y<610.*K2; }
+vec3 milk(vec3 ro,vec3 rd){ // view of the treatment room through frosted glass
+  int s; float t=room(ro,rd,-486.*K3,564.*K3,337.*K3+E3.y,ZC,s); vec3 h=ro+rd*t; vec3 acc=vec3(0.);
+  vec3 d=h-E3; float need=max(max(-d.y*FS/559.,d.y*FS/378.),abs(d.x)*FS/834.); if(d.z<need) d.z=need+(need-d.z)*.75; vec2 q=mir(P3+vec2(d.x,-d.y)*FS/d.z);
+  for(int i=0;i<8;i++){ float a=float(i)*.785; vec2 k=q+vec2(cos(a),sin(a))*(i%2==0?9.:20.); vec4 g=textureLod(G3,k/S,3.); acc+=mix(textureLod(B3,k/S,3.).rgb,g.rgb,g.a); }
+  acc/=8.; return mix(acc,vec3(.80,.89,.90),.50); }
+void main(){
+  vec2 f=gl_FragCoord.xy; vec3 rd=vec3((f.x-R.x*.5)/F,(f.y-PY)/F,1.); vec3 ro=C; vec4 A=vec4(0.); int s; float t; vec3 h;
+  // reception
+  if(ro.z<0.){
+    over(A,cut(G1,ro,rd,E1,P1,vec3(680.*K1*.36,E1.y,-Z1*.46),vec3(9.,4.,-Z1*.46+.001),vec4(1460.,0.,1580.,262.)));
+    over(A,cut(G1,ro,rd,E1,P1,vec3(0.,E1.y,-Z1*.37),vec3(9.,4.,-Z1*.37+.001),vec4(1360.,20.,1450.,286.)));
+    over(A,cut(G1,ro,rd,E1,P1,vec3(0.,E1.y,-Z1*.28),vec3(9.,4.,-Z1*.28+.001),vec4(1270.,80.,1350.,310.)));
+    over(A,cut(G1,ro,rd,E1,P1,vec3(0.,.2,-Z1*.24),vec3(9.,3.,-Z1*.24+.001),vec4(1160.,320.,1360.,476.)));
+    over(A,cut(G1,ro,rd,E1,P1,vec3(1.262,-.02,-Z1*.575),vec3(9.,.95,-.62),vec4(1168.,450.,1672.,941.)));
+    over(A,cut(G1,ro,rd,E1,P1,vec3(-9.,0.,-Z1*.5),vec3(-1.35,.9,-Z1*.2),vec4(0.,540.,366.,941.)));
+    over(A,cut(G1,ro,rd,E1,P1,vec3(-9.,-.05,-Z1*.19),vec3(0.,1.,-Z1*.19+.001),vec4(364.,570.,500.,715.)));
+    t=room(ro,rd,-476.*K1,669.*K1,289.*K1+E1.y,0.,s); h=ro+rd*t;
+    if(s==0&&inD1(h.xy)&&O1>.001){
+      // door leaf, hinged on the left, swings away from us
+      float an=O1*1.5; vec2 hg=vec2(-99.*K1,.02), dir=vec2(cos(an),sin(an)); vec2 q=ro.xz-hg; float den=rd.x*dir.y-rd.z*dir.x;
+      float tl=-(q.x*dir.y-q.y*dir.x)/den; vec3 L=ro+rd*tl; float u=dot(L.xz-hg,dir);
+      if(tl>0.&&u>0.&&u<198.*K1&&L.y>3.*K1&&L.y<437.*K1){ vec2 w=vec2(738.+u/K1,650.-L.y/K1); vec2 g=(vec2(836.+(w.x-837.)*1.658,454.+(w.y-423.)*1.5507)-vec2(560.,60.))/vec2(552.,760.);
+        vec3 c=textureLod(D1,g,lod(Z1,tl)).rgb*(1.-.34*sin(an)); over(A,vec4(c,1.)); }
+      else { vec2 ed=hg+dir*198.*K1; }
+    } else {
+      vec3 c; if(s==0){ vec2 w=vec2(837.+h.x/K1,650.-h.y/K1); vec2 q=vec2(836.+(w.x-837.)*1.658,454.+(w.y-423.)*1.5507)-vec2(560.,60.); vec2 g=q/vec2(552.,760.);
+          c=textureLod(B1,w/S,lod(Z1,t)).rgb; vec2 e=min(q,vec2(552.,760.)-q); float m=smoothstep(4.,60.,e.x)*smoothstep(0.,30.,e.y); 
+          if(m>0.) c=mix(c,textureLod(D1,g,max(0.,log2(1.6*(FS/Z1)/(F/t)))).rgb,m); }
+      else c=bgTex(B1,h,E1,P1,t);
+      over(A,vec4(c,1.)); }
+    if(A.a>.995){ o=vec4(A.rgb,1.); return; }
+  }
+  // oak lining of the first doorway
+  if(ro.z<T){ float tz=(T-ro.z)/rd.z; vec3 j=ro+rd*tz; if(!inD1(j.xy)&&ro.z<T){ float nx=rd.x>0.?(99.*K1-ro.x)/rd.x:(-99.*K1-ro.x)/rd.x, ny=rd.y>0.?(437.*K1-ro.y)/rd.y:(3.*K1-ro.y)/rd.y; bool fl=ny<nx&&rd.y<0.;
+      if(!(fl)){ float sh=ny<nx?.62:(rd.x>0.?.92:.74); vec3 q=ro+rd*min(nx,ny); vec3 c=vec3(.80,.63,.45)*sh*(.97+.03*sin(q.y*9.+sin(q.z*70.)*.6)); over(A,vec4(c,1.)); o=vec4(A.rgb,1.); return; } } }
+  // consultation
+  if(ro.z<ZB){
+    over(A,cut(G2,ro,rd,E2,P2,vec3(0.,-.4,ZB-Z2*.29),vec3(9.,3.,ZB-Z2*.29+.001),vec4(1090.,400.,1672.,941.)));
+    t=room(ro,rd,-576.*K2,567.*K2,352.*K2+E2.y,ZB,s); h=ro+rd*t;
+    if(s==0&&inD2(h.xy)){
+      float sl=O2*386.*K2; vec3 g=vec3(h.x-sl,h.y,0.);
+      if(g.x>-190.*K2){ vec2 w=vec2(836.+g.x/K2,732.-g.y/K2); vec4 k=textureLod(B2,w/S,lod(Z2,t)); float hb=smoothstep(654.,656.,w.x)*(1.-smoothstep(668.5,670.5,w.x))*smoothstep(383.,385.,w.y)*(1.-smoothstep(539.,541.,w.y));
+        vec3 c=milk(ro,rd); float ed=1.-smoothstep(0.,.012,min(g.x+190.*K2,abs(196.*K2-g.x))); c=mix(c,vec3(.50,.66,.66),ed*.7); c+=.05*smoothstep(.25,0.,abs(fract((w.x+w.y*.6)/620.)-.5));
+        over(A,vec4(mix(c,k.rgb,hb),1.)); }
+    } else { vec3 c; if(s==0) c=textureLod(B2,vec2(836.+h.x/K2,732.-h.y/K2)/S,lod(Z2,t)).rgb; else c=bgTex(B2,h,E2,P2,t); over(A,vec4(c,1.)); }
+    if(A.a>.995){ o=vec4(A.rgb,1.); return; }
+  }
+  if(ro.z<ZB+T){ float tz=(ZB+T-ro.z)/rd.z; vec3 j=ro+rd*tz; if(!inD2(j.xy)){ float nx=rd.x>0.?(196.*K2-ro.x)/rd.x:(-190.*K2-ro.x)/rd.x, ny=rd.y>0.?(610.*K2-ro.y)/rd.y:(10.*K2-ro.y)/rd.y; bool fl=ny<nx&&rd.y<0.;
+      if(!fl){ float sh=ny<nx?.66:(rd.x>0.?1.:.78); over(A,vec4(vec3(.74,.60,.41)*sh,1.)); o=vec4(A.rgb,1.); return; } } }
+  // treatment room
+  over(A,cut(G3,ro,rd,E3,P3,vec3(-9.,-.6,ZC-Z3*.27),vec3(9.,4.,ZC-Z3*.27+.001),vec4(640.,90.,1290.,925.)));
+  t=room(ro,rd,-486.*K3,564.*K3,337.*K3+E3.y,ZC,s); h=ro+rd*t;
+  vec3 c=s==0?textureLod(B3,vec2(836.+h.x/K3,722.-h.y/K3)/S,lod(Z3,t)).rgb:bgTex(B3,h,E3,P3,t); over(A,vec4(c,1.));
+  o=vec4(A.rgb,1.); }`;
+
+  var gl, U = {}, ok = false, K1 = 1 / 228, K2 = 1.3 / 408, K3 = 0.00325, FSRC = 1300;
+  var Z1 = FSRC * K1, ZB = FSRC * K2 - 0.5, Y = [220 * K1, 332 * K2, 342 * K3];
+  // camera path: scroll position, distance. Slow at the doors, steady between them.
+  var PATH = [[0, -Z1], [0.06, -Z1 + 0.12], [0.3, -1.75], [0.4, -0.35], [0.47, 0.3], [0.64, 1.0], [0.75, ZB - 1.25], [0.85, ZB - 0.2], [0.95, ZB + 0.16], [1, ZB + 0.2]];
+  function path(p) { // smooth curve through the points, never backwards
+    var n = PATH.length, i = 0; while (i < n - 2 && p > PATH[i + 1][0]) i++;
+    function sl(k) { if (k <= 0 || k >= n - 1) return 0; var a = (PATH[k][1] - PATH[k - 1][1]) / (PATH[k][0] - PATH[k - 1][0]), b = (PATH[k + 1][1] - PATH[k][1]) / (PATH[k + 1][0] - PATH[k][0]); return 2 * a * b / (a + b); }
+    var A = PATH[i], B = PATH[i + 1], h = B[0] - A[0], t = cl((p - A[0]) / h), t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * A[1] + (t3 - 2 * t2 + t) * h * sl(i) + (3 * t2 - 2 * t3) * B[1] + (t3 - t2) * h * sl(i + 1);
+  }
+  function size() {
+    var w = stage.clientWidth, h = stage.clientHeight, d = Math.min(window.devicePixelRatio || 1, w < 800 ? 1.5 : 1.25);
+    d = Math.min(d, Math.sqrt(2.3e6 / (w * h))); var W = Math.round(w * d), H = Math.round(h * d);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); }
+  }
+  function render(p) {
+    if (!ok) return; var W = cv.width, H = cv.height, s = Math.max(W / 1672, H / 941), z = path(p);
+    var y = Y[0] + (Y[1] - Y[0]) * sm(-1, 0.6, z) + (Y[2] - Y[1]) * sm(ZB - 1, ZB + 0.2, z);
+    var v = 430 + (400 - 430) * sm(-1.5, 0.6, z) + (380 - 400) * sm(ZB - 1, ZB + 0.2, z);
+    gl.uniform2f(U.R, W, H); gl.uniform3f(U.C, 0, y, z); gl.uniform1f(U.F, FSRC * s); gl.uniform1f(U.PY, H / 2 + (470.5 - v) * s);
+    gl.uniform1f(U.O1, sm(0.25, 0.385, p)); gl.uniform1f(U.O2, sm(0.665, 0.785, p)); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  function start(done) {
+    try { gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' }); } catch (e) { }
+    if (!gl) return;
+    function sh(t, src) { var x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.warn('walk', gl.getShaderInfoLog(x)); gl.attachShader(pr, x); }
+    var pr = gl.createProgram(); sh(gl.VERTEX_SHADER, VS); sh(gl.FRAGMENT_SHADER, FS); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return;
+    gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    var a = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+    ['R', 'C', 'F', 'PY', 'O1', 'O2'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+    var T = { B1: 'r1-bg', G1: 'r1-fg', D1: 'r1-door', B2: 'r2-bg', G2: 'r2-fg', B3: 'r3-bg', G3: 'r3-fg' }, n = 0, names = Object.keys(T);
+    names.forEach(function (k, i) {
+      var im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async';
+      im.onload = function () {
+        gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.uniform1i(gl.getUniformLocation(pr, k), i); if (++n === names.length) { ok = true; done(); }
+      };
+      im.src = base + T[k] + '.webp';
+    });
+    cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); ok = false; sec.classList.remove('is-live'); });
+  }
+
+  /* ---------- scroll ---------- */
+  var raf = 0, near = true, cur = -1;
+  function target() { var span = sec.offsetHeight - stage.offsetHeight; return span > 0 ? cl(-sec.getBoundingClientRect().top / span) : 0; }
   function tick() {
-    raf = 0;
-    var r = sec.getBoundingClientRect(), span = sec.offsetHeight - stage.offsetHeight;
-    var p = span > 0 ? cl(-r.top / span) : 0;
-    if (Math.abs(p - lastP) < 0.0005) return; lastP = p; draw(p);
+    raf = 0; var t = target(); if (cur < 0) cur = t;
+    var d = t - cur; cur = Math.abs(d) < 0.0004 || reduce ? t : cur + d * 0.16;   // glide, so wheel steps look like one move
+    ui(cur); if (!reduce) render(cur);
+    if (cur !== t) kick();
   }
-  function kick() { if (!raf && visible) raf = requestAnimationFrame(tick); }
-  var io = new IntersectionObserver(function (es) { visible = es[0].isIntersecting; kick(); }, { rootMargin: '200px 0px' });
-  io.observe(sec);
-  window.addEventListener('scroll', kick, { passive: true, capture: true });
-  window.addEventListener('resize', kick, { passive: true });
-  sec._zdDraw = draw;
+  function kick() { if (!raf && near) raf = requestAnimationFrame(tick); }
+  if (window.IntersectionObserver) new IntersectionObserver(function (es) { near = es[0].isIntersecting; kick(); }, { rootMargin: '200px 0px' }).observe(sec);
+  window.addEventListener('scroll', kick, { passive: true });
+  window.addEventListener('resize', function () { if (ok) size(); kick(); if (ok) render(cur); }, { passive: true });
+  sec._walk = function (p) { cur = p; ui(p); render(p); };
+  if (reduce) sec.classList.add('is-still');
+  else {
+    var begun = false, go = function () { if (begun) return; begun = true; start(function () { size(); render(Math.max(cur, 0)); sec.classList.add('is-live'); kick(); }); };
+    window.addEventListener('scroll', go, { passive: true, once: true });
+    if (document.readyState === 'complete') setTimeout(go, 200); else window.addEventListener('load', function () { setTimeout(go, 200); });
+  }
   tick();
-  var prev = self._stop;
-  self._stop = function () { if (prev) prev(); io.disconnect(); if (raf) cancelAnimationFrame(raf); window.removeEventListener('scroll', kick, true); window.removeEventListener('resize', kick); };
-}).call(this);
+})();

@@ -51,3 +51,21 @@ window.addEventListener('scroll', this._scroll, { passive: true, capture: true }
 window.addEventListener('resize', this._resize, { passive: true });
 this._stop = () => { io.disconnect(); if (raf) cancelAnimationFrame(raf); window.removeEventListener('pointermove', this._move); window.removeEventListener('scroll', this._scroll, true); window.removeEventListener('resize', this._resize); };}).call(window);
 (function(){document.querySelectorAll('form.zd-form').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();});var n=document.createElement('p');n.className='zd-prev-note';n.textContent='Preview only. This form is not connected, so nothing typed here is sent.';f.appendChild(n);});})();
+
+/* sections come alive once, as they arrive. Without this script, or with reduced motion, everything is simply visible. */
+(function () {
+  var q = [].slice.call(document.querySelectorAll('[data-in]'));
+  if (q.length && 'IntersectionObserver' in window && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+    document.documentElement.classList.add('zd-anim');
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -18% 0px', threshold: 0.05 });
+    q.forEach(function (s) { io.observe(s); });
+  }
+  // phone menu: close on a tap outside, a chosen link, or Escape
+  var mb = document.querySelector('.zd-mb');
+  if (mb) { document.addEventListener('click', function (e) { if (mb.open && (!mb.contains(e.target) || e.target.closest('.zd-mb-p a'))) mb.open = false; }); document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mb.open) { mb.open = false; mb.firstElementChild.focus(); } }); }
+  // where we are in today's opening hours
+  try {
+    var p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date()), g = function (t) { return +p.filter(function (x) { return x.type === t; })[0].value; };
+    var n = (g('hour') % 24 + g('minute') / 60 - 8) / 10, t = document.querySelector('.zd-week .is-today .zd-wk-t'); if (t && n > 0 && n < 1) { t.style.setProperty('--n', n.toFixed(3)); t.classList.add('has-now'); }
+  } catch (e) { }
+})();

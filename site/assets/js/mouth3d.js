@@ -524,16 +524,16 @@
         place(fcam, flook, v[3] || 6.4, cf, dy); var w = 0, y0 = 9, y1 = -9;
         for (var i = 0; i < FITPTS.length; i++) {
           fv.copy(FITPTS[i]).applyMatrix4(arch.matrixWorld).project(fcam);
-          w = Math.max(w, Math.abs(fv.x) / 0.82); y0 = Math.min(y0, fv.y); y1 = Math.max(y1, fv.y);
+          w = Math.max(w, Math.abs(fv.x) / 0.7); y0 = Math.min(y0, fv.y); y1 = Math.max(y1, fv.y);
         }
-        return { w: Math.max(w, (y1 - y0) / 1.28), mid: (y0 + y1) / 2 };
+        return { w: Math.max(w, (y1 - y0) / 1.04), mid: (y0 + y1) / 2 };
       }
       var lo = 0.4, hi = 4, dy = 0;
       for (var pass = 0; pass < 2; pass++) {
         lo = 0.4; hi = 4;
         for (var it = 0; it < 22; it++) { var mid = (lo + hi) / 2; if (span(mid, dy).w > 1) lo = mid; else hi = mid; }
         var sp = span(hi, dy), dist = fcam.position.distanceTo(flook);
-        dy += (sp.mid + 0.05) * dist * Math.tan(fcam.fov * Math.PI / 360);
+        dy += (sp.mid + 0.02) * dist * Math.tan(fcam.fov * Math.PI / 360);
       }
       arch.rotation.y = keep; arch.updateMatrixWorld(true);
       return (fitCache[key] = { cf: hi, dy: dy });

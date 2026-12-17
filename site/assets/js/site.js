@@ -69,3 +69,11 @@ this._stop = () => { io.disconnect(); if (raf) cancelAnimationFrame(raf); window
     var n = (g('hour') % 24 + g('minute') / 60 - 8) / 10, t = document.querySelector('.zd-week .is-today .zd-wk-t'); if (t && n > 0 && n < 1) { t.style.setProperty('--n', n.toFixed(3)); t.classList.add('has-now'); }
   } catch (e) { }
 })();
+/* pictures far down the page wait until the visitor is close, so a slow line spends its first seconds on the top of the page */
+(function () {
+  var q = [].slice.call(document.querySelectorAll('img[data-near]')); if (!q.length) return;
+  function go(i) { if (i.dataset.srcset) i.srcset = i.dataset.srcset; if (i.dataset.src) i.src = i.dataset.src; i.removeAttribute('data-near'); }
+  if (!('IntersectionObserver' in window)) { q.forEach(go); return; }
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { go(e.target); io.unobserve(e.target); } }); }, { rootMargin: '120% 0px' });
+  q.forEach(function (i) { io.observe(i); });
+})();

@@ -48,7 +48,7 @@
     opts.forEach(function (o, k) { o.setAttribute('aria-pressed', k === i ? 'true' : 'false'); });
     infos.forEach(function (n, k) { n.classList.toggle('is-on', k === i); });
     steps.innerHTML = sg.map(function (s) { return '<li><button type="button"><i aria-hidden="true"></i>' + s[1] + '</button></li>'; }).join('');
-    if (!live) still.src = still.getAttribute('data-src') + m + '.webp';
+    if (!live && near) still.src = still.getAttribute('data-src') + m + '.webp';
     function set() { ctl.mode = m; ctl.yawT = ctl.pitchT = ctl.yaw = ctl.pitch = 0; ctl.zoomT = ctl.zoom = 1; root.classList.remove('is-swap'); if (live && seen) begin(); else { ctl.t = 0; btn(); mark(); kick(); } }
     clearTimeout(swap); if (live && seen && !reduce) { ctl.playing = false; ctl.t = 0; mark(); root.classList.add('is-swap'); swap = setTimeout(set, 260); } else set();
     if (list.scrollWidth > list.clientWidth + 4) { var o = opts[i].parentNode; list.scrollTo({ left: o.offsetLeft - (list.clientWidth - o.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' }); }
@@ -90,6 +90,9 @@
   root.addEventListener('zd-lit', ready);
   new IntersectionObserver(function (e) { inView = e[0].intersectionRect.height > 0.8 * Math.min(window.innerHeight, root.offsetHeight); ready(); }, { threshold: [0.4, 0.6, 0.7, 0.8, 0.9, 1] }).observe(root);
   document.addEventListener('visibilitychange', ready);
+  // the still picture of the model waits until the section is close
+  var near = !('IntersectionObserver' in window);
+  if (!near) { var nio = new IntersectionObserver(function (es) { if (!es[0].isIntersecting) return; near = true; nio.disconnect(); if (!live) still.src = still.getAttribute('data-src') + opts[cur].getAttribute('data-m') + '.webp'; }, { rootMargin: '120% 0px' }); nio.observe(root); }
   if (auto) root.classList.add('is-auto');
   pick(0);
 })();

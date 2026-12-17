@@ -703,7 +703,7 @@ a.zd-card:hover,.zd-mcard:hover,.zd-chip:hover{transform:none;box-shadow:none!im
 /* 3D sections sit on plain white */
 .zd-imp3d,.zd-tr3d{background:#FFF}.zd-imp-stage::before{display:none}
 /* ===== walk through the clinic ===== */
-.zd-walk{position:relative;height:560vh;height:560svh;background:var(--navy)}
+.zd-walk{position:relative;height:500vh;height:500svh;background:var(--navy)}
 .zd-walk-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;isolation:isolate;background:var(--navy)}
 .zd-walk-still,.zd-walk-gl{position:absolute;inset:0;width:100%;height:100%;display:block}
 .zd-walk-still{object-fit:cover;object-position:50% 50%}
@@ -725,7 +725,7 @@ a.zd-card:hover,.zd-mcard:hover,.zd-chip:hover{transform:none;box-shadow:none!im
 .zd-walk-steps li.is-on span{opacity:1}
 .zd-walk.is-still,.zd-walk.is-flat{height:100vh;height:100svh}.zd-walk.is-still .zd-walk-steps,.zd-walk.is-flat .zd-walk-steps{display:none}
 @media (max-width:900px){
-.zd-walk{height:510vh;height:510svh}
+.zd-walk{height:460vh;height:460svh}
 .zd-walk-card{left:12px!important;right:12px!important;width:auto;top:auto;bottom:88px;transform:none;gap:10px;padding:20px}
 .zd-root .zd-hcard-h{font-size:32px!important}
 .zd-walk-steps{left:16px;right:16px;top:98px;transform:none;grid-template-columns:repeat(3,1fr)}
@@ -744,7 +744,7 @@ a.zd-card:hover,.zd-mcard:hover,.zd-chip:hover{transform:none;box-shadow:none!im
 /* ===== what do you need help with: always one screen ===== */
 .zd-help{--g:max(24px,calc(50vw - 672px));--hh:88px;--sp:max(400px,calc(var(--g) + 33vw));box-sizing:border-box;display:grid;grid-template-columns:var(--sp) minmax(0,1fr);height:var(--hp);position:sticky;top:0;background:#FFF}
 /* the section waits in place behind the light, so there is never an empty screen between the two */
-.zd-help-pin{--hp:clamp(600px,100vh,940px);--hp:clamp(600px,100svh,940px);position:relative;z-index:2;margin-top:-190vh;margin-top:-190svh;height:calc(var(--hp) + 90vh);height:calc(var(--hp) + 90svh);pointer-events:none}
+.zd-help-pin{--hp:clamp(600px,100vh,940px);--hp:clamp(600px,100svh,940px);position:relative;z-index:2;margin-top:-160vh;margin-top:-160svh;height:calc(var(--hp) + 60vh);height:calc(var(--hp) + 60svh);pointer-events:none}
 .zd-help-pin .zd-help{pointer-events:auto}
 .zd-help-pin::after{content:"";position:absolute;top:100%;left:0;right:0;height:max(0px,calc(100vh - var(--hp)));height:max(0px,calc(100svh - var(--hp)));background:#FFF}
 .zd-help-pin+*{position:relative;z-index:3}

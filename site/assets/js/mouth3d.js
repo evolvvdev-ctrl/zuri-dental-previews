@@ -32,7 +32,7 @@
   var started = false, loaded = document.readyState === 'complete', close = false;
   function go() { if (started || !loaded || !close) return; started = true; if (near) near.disconnect(); start(); }
   function idle(fn) { if ('requestIdleCallback' in window) requestIdleCallback(fn, { timeout: 900 }); else setTimeout(fn, 200); }
-  var near = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) { if (es[0].isIntersecting) { close = true; idle(go); } }, { rootMargin: '400% 0px' }) : null;
+  var near = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) { if (es[0].isIntersecting) { close = true; idle(go); } }, { rootMargin: '150% 0px' }) : null;
   if (near) near.observe(root); else close = true;
   function onLoad() { loaded = true; idle(go); }
   if (loaded) onLoad(); else window.addEventListener('load', onLoad, { once: true });

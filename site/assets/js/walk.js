@@ -15,16 +15,16 @@
   function sm(a, b, x) { var t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); }
 
   /* ---------- timeline ---------- */
-  var STOP = [0, 0.3, 0.72, 1];
-  var TAIL = 0.9, next = document.querySelector('.zd-help'), shade = sec.querySelector('.zd-walk-shade'), rail = sec.querySelector('.zd-walk-steps'), TOT = 4.6;
+  // TAIL: screens of scrolling at the end while the help section takes over (keep in step with .zd-help-pin in site.css)
+  var TAIL = 0.6, TL = TAIL / 0.9, QE = 1.18, next = document.querySelector('.zd-help'), shade = sec.querySelector('.zd-walk-shade'), rail = sec.querySelector('.zd-walk-steps'), TOT = 4.6;
   var first = sec.querySelector('.zd-walk-first');
   var hits = [].slice.call(sec.querySelectorAll('.zd-hit')).map(function (a) { return { el: a, i: +a.getAttribute('data-i'), r: a.getAttribute('data-r').split(',').map(Number), on: null }; });
-  function parts(p) { var u = p * TOT, B = TOT - TAIL; return { q: Math.min(1, u / B), v: reduce ? 0 : Math.max(0, u - B) }; }
+  function parts(p) { var u = p * TOT, B = TOT - TAIL; return { q: Math.min(1, u / B), qq: Math.min(QE, u / B), v: reduce ? 0 : Math.max(0, u - B) }; }
   function ui(all) {
-    var m = parts(all), p = m.q, v = m.v, gone = sm(0.02, 0.2, v), i;
+    var m = parts(all), p = m.q, v = m.v, gone = sm(0.02 * TL, 0.2 * TL, v), i, STOP = SET.stops;
     if (!reduce && next) {
       // first the colours of the two places mix, then the words arrive
-      var n = sm(0.12, 0.58, v), c2 = sm(0.38, 0.8, v), lit = c2 > 0.995; next.style.opacity = n > 0.995 ? '' : n.toFixed(3); next.style.setProperty('--c', c2.toFixed(3)); next.style.pointerEvents = c2 < 0.6 ? 'none' : '';
+      var n = sm(0.12 * TL, 0.58 * TL, v), c2 = sm(0.38 * TL, 0.8 * TL, v), lit = c2 > 0.995; next.style.opacity = n > 0.995 ? '' : n.toFixed(3); next.style.setProperty('--c', c2.toFixed(3)); next.style.pointerEvents = c2 < 0.6 ? 'none' : '';
       if (next.classList.contains('is-merging') === lit) { next.classList.toggle('is-merging', !lit); if (lit) next.dispatchEvent(new Event('zd-lit')); }
     }
     shade.style.opacity = rail.style.opacity = (1 - gone).toFixed(3);
@@ -36,9 +36,9 @@
     if (reduce) return;
     // the printed buttons are real links: keep each one exactly over its place on the banner
     var c = view(m, stage.clientWidth, stage.clientHeight);
-    if (!ok && first) { var N0 = SET.N[0], k0 = c.f / (N0[1] - c.z); first.style.transform = 'translate(' + (stage.clientWidth / 2 + (N0[0] - 0.6 - c.x) * k0).toFixed(1) + 'px,' + (c.py - (1.78 - c.y) * k0).toFixed(1) + 'px)'; first.style.width = (1.2 * k0).toFixed(1) + 'px'; first.style.opacity = 1; }
+    if (!ok && first) { var c0 = view(parts(0), stage.clientWidth, stage.clientHeight), N0 = SET.N[0], k0 = c0.f / (N0[1] - c0.z); first.style.transform = 'translate(' + (stage.clientWidth / 2 + (N0[0] - 0.6 - c0.x) * k0).toFixed(1) + 'px,' + (c0.py - (1.78 - c0.y) * k0).toFixed(1) + 'px)'; first.style.width = (1.2 * k0).toFixed(1) + 'px'; first.style.opacity = 1; }
     hits.forEach(function (k) {
-      var N = SET.N[k.i], d = N[1] - c.z, on = d > 1 && d < SET.d + 0.9 && (k.i === 0 || c.z > SET.N[k.i - 1][1]) && v < 0.15;
+      var N = SET.N[k.i], d = N[1] - c.z, Hk = SET.hold[k.i], on = d > 1 && p >= Hk[0] - 0.05 && p <= Hk[1] + 0.06 && v < 0.15 * TL;
       if (on !== k.on) { k.on = on; k.el.style.display = on ? 'block' : 'none'; } if (!on) return;
       function at(u, w) { var a = (u - 0.5) * 1.2, x = N[0] + a * Math.cos(N[2]) - c.x, z = N[1] + a * Math.sin(N[2]) - c.z, y = (1 - w) * 1.78 - c.y; return [stage.clientWidth / 2 + x / z * c.f, c.py - y / z * c.f]; }
       var A = at(k.r[0], k.r[1]), B = at(k.r[2], k.r[3]); k.el.style.transform = 'translate(' + A[0].toFixed(1) + 'px,' + A[1].toFixed(1) + 'px)'; k.el.style.width = (B[0] - A[0]).toFixed(1) + 'px'; k.el.style.height = (B[1] - A[1]).toFixed(1) + 'px';
@@ -148,22 +148,66 @@ void scene(){
   o=vec4(A.rgb,1.); }
 // at the end the room softens into its own colours, with a little more daylight
 void main(){ FC=gl_FragCoord.xy; scene(); if(L<=0.) return;
-  if(L>.12){ float r=exp2(L*4.6)*.62*F/FS; vec3 c=o.rgb; vec2 g=vec2(r,r*.45); for(int k=0;k<4;k++){ FC=gl_FragCoord.xy+g; g=vec2(-g.y,g.x); scene(); c+=o.rgb; } o.rgb=c/5.; }
   vec2 u=gl_FragCoord.xy/R; float d=length(u-vec2(.06,.66)); o.rgb=mix(o.rgb,1.-(1.-o.rgb)*(1.-.45*smoothstep(1.3,0.,d)),L); }`;
 
-  var gl, U = {}, ok = false, K1 = 1 / 228, K2 = 1.3 / 408, K3 = 0.00325, FSRC = 1300;
-  var Z1 = FSRC * K1, ZB = FSRC * K2 - 0.5, Y = [220 * K1, 332 * K2, 342 * K3];
-  /* Where the banners stand and how the camera walks past them. Worked out from the screen shape,
-     so each banner is fully readable, below the menu, on a wide monitor or a phone. */
-  var SET = null;
+  var gl, U = {}, ok = false, K1 = 1 / 228, K2 = 1.3 / 408, K3 = 0.00325, FSRC = 1300, TH = 0.16;
+  var Z1 = FSRC * K1, ZB = FSRC * K2 - 0.5, ZC = ZB + FSRC * K3 - 0.42, Y = [220 * K1, 332 * K2, 342 * K3];
+  var DOORS = [[0, -99 * K1, 99 * K1, 3 * K1, 437 * K1], [ZB, -190 * K2, 196 * K2, 10 * K2, 610 * K2]]; // z, left, right, bottom, top
+  var ROOM2 = [-576 * K2 + 0.66, 0.52 - 0.74], ROOM3 = [-486 * K3 + 0.66, 564 * K3 - 0.66]; // where a banner centre may stand
+  function cam(x, z, W, H) { // camera at depth z, in pixels of a W x H picture
+    var s = Math.max(W / 1672, H / 941), y = Y[0] + (Y[1] - Y[0]) * sm(-1, 0.6, z) + (Y[2] - Y[1]) * sm(ZB - 1, ZB + 0.2, z), v = 430 - 30 * sm(-1.5, 0.6, z) - 20 * sm(ZB - 1, ZB + 0.2, z);
+    return { x: x, y: y, z: z, f: FSRC * s, py: H / 2 - (470.5 - v) * s };
+  }
+  /* Is the whole banner N in view from camera c: inside the picture, below the menu, and not hidden by a door frame? Returns the
+     smallest gap to an edge in pixels (negative = cut off). */
+  function gap(c, N, W, H, top) {
+    var g = 1e9, a, yy, i, P, dz, sx, sy, t, j, D, k, ca = Math.cos(N[2]), sa = Math.sin(N[2]);
+    for (a = -0.6; a < 1; a += 1.2) for (yy = 0; yy < 2; yy += 1.78) {
+      P = [N[0] + a * ca, yy, N[1] + a * sa]; dz = P[2] - c.z; if (dz < 0.05) return -1e9;
+      sx = W / 2 + (P[0] - c.x) / dz * c.f; sy = c.py - (P[1] - c.y) / dz * c.f; g = Math.min(g, sx, W - sx, sy - top, H - sy);
+      for (i = 0; i < 2; i++) for (k = 0; k < 2; k++) { // both faces of each door frame between the camera and this corner
+        D = DOORS[i]; j = D[0] + k * TH; if (c.z >= j || P[2] <= j) continue; t = (j - c.z) / dz;
+        var x = c.x + (P[0] - c.x) * t, y = c.y + (P[1] - c.y) * t; if (x < D[1] || x > D[2] || y < D[3] || y > D[4]) return -1;
+      }
+    }
+    return g;
+  }
+  /* Where the banners stand and how the camera walks past them, worked out from the screen shape. Each banner is held where it is
+     fully readable below the menu, on a wide monitor or a phone, and never seen through a door frame that would cut it off. */
+  var SET = null, HOLD = 0.25, BACK = 0.14;
   function setup() {
-    var w = stage.clientWidth, h = stage.clientHeight, s = Math.max(w / 1672, h / 941), f = FSRC * s, hw = w / 2 / f, small = w <= 900, py = h / 2 - 36 * s, yaw = small ? 0 : 0.1;
-    var d = Math.max(0.83 * f / Math.max(60, py - (small ? 92 : 90)), 1.0 * f / Math.max(60, h - (small ? 92 : 14) - py), 1.26 / (2 * hw)); d = Math.min(4.1, Math.max(2.5, d));
-    var sx = -Math.min(Math.max(0, hw - 0.6 / d - 0.05), 0.34), x1 = small ? -0.95 : Math.max(-1.2, sx * d), c1 = x1 - sx * d;
-    var z3 = 6.05 - d, n2 = Math.min(2.7, z3 - 0.5), z2 = n2 - d, c2 = sx > -0.15 ? -0.2 : 0, x2 = Math.max(-1.2, sx * d + c2), c3 = Math.max(-0.4, Math.min(0.4, -0.98 - sx * d)), x3 = Math.max(-0.98, c3 + sx * d), n1 = -Z1 + d;
-    SET = { d: d, N: [[x1, n1, yaw], [x2, n2, yaw], [x3, 6.05, yaw]],
-      Z: [[0, -Z1], [0.05, -Z1 + 0.12], [0.2, n1 + 0.25], [0.32, z2 - 0.3], [0.47, z2 + 0.3], [0.63, n2 + 0.05], [0.76, z3 - 0.25], [0.93, z3 + 0.22], [1, z3 + 0.26]],
-      X: [[0, c1], [0.05, c1], [0.15, Math.max(c1, x1 + 0.74)], [0.3, c2], [0.47, c2], [0.6, Math.max(c2, x2 + 0.76)], [0.74, c3], [1, c3]] };
+    var w = stage.clientWidth, h = stage.clientHeight, s = Math.max(w / 1672, h / 941), f = FSRC * s, hw = w / 2 / f, small = w <= 900, yaw = small ? 0 : 0.1;
+    var bar = document.querySelector('.zd-bar'), low = bar && getComputedStyle(bar).display !== 'none' ? bar.offsetHeight : 0; // phone call bar
+    var TOP = small ? 112 : 94, BOT = Math.max(18, low + 12), SIDE = small ? 12 : 26, i;
+    function fit(z) { // distance at which a banner just fits, seen from depth z
+      var c = cam(0, z, w, h), up = (1.78 - c.y) * f / Math.max(60, c.py - TOP), dn = c.y * f / Math.max(60, h - BOT - c.py), ac = 1.2 * f / Math.max(80, w - 2 * SIDE);
+      return Math.min(4.3, Math.max(2.4, Math.max(up, dn, ac) * 1.03));
+    }
+    function side(d) { return -Math.min(Math.max(0, hw - 0.6 / d - SIDE / f), 0.34); } // banner centre as an angle left of the view centre
+    function deep3(n2, d3) { return Math.min(ZC - BACK - d3, Math.max(n2 + HOLD + 0.18, ZB + TH + 0.32)); }
+    var d1 = fit(-Z1 + 0.12), n1 = -Z1 + 0.12 + d1, d2 = fit(0), d3 = fit(4), n2, z2, z3;
+    for (i = 0; i < 3; i++) { // banner 2 near the back wall of the consultation room, banner 3 deep enough in the treatment room
+      n2 = Math.min(ZB - BACK, ZC - BACK - d3 - HOLD - 0.18); d2 = fit(n2 - d2); d3 = fit(deep3(n2, d3));
+    }
+    z2 = n2 - d2; z3 = deep3(n2, d3);
+    var sx1 = side(d1), x1 = small ? Math.max(-1.2, Math.min(-0.95, sx1 * d1)) : Math.max(-1.2, sx1 * d1), c1 = x1 - sx1 * d1;
+    function pick(n, d, zb, lo, hi) { // camera x and banner x for a hold: keep the banner well left if possible, then the camera near the middle
+      var s0 = side(d), t, cx, x, q, best = null, ok2;
+      for (t = 0; t <= 1.0001 && !best; t += 0.1) for (cx = -0.45; cx <= 0.4501; cx += 0.01) {
+        x = cx + s0 * (1 - t) * d; if (x < lo || x > hi) continue; ok2 = true;
+        for (q = 0; q <= 1.0001; q += 0.25) if (gap(cam(cx, zb - HOLD * (1 - q), w, h), [x, n, yaw], w, h, TOP - 8) < 0) { ok2 = false; break; }
+        if (ok2 && (!best || Math.abs(cx) < Math.abs(best[0]))) best = [cx, x];
+      }
+      return best || [0, Math.min(hi, Math.max(lo, s0 * d))];
+    }
+    var P2 = pick(n2, d2, z2, ROOM2[0], ROOM2[1]), P3 = pick(z3 + d3, d3, z3, ROOM3[0], ROOM3[1]), c2 = P2[0], c3 = P3[0];
+    var Q = { h1: 0.05, p1: 0.19, h2a: 0.31, h2b: 0.45, p2: 0.58, h3a: 0.7, h3b: 0.88 };
+    var Z = [[0, -Z1], [Q.h1, -Z1 + 0.12], [Q.p1, Math.min(n1 + 0.2, z2 - HOLD - 0.04)], [Q.h2a, z2 - HOLD], [Q.h2b, z2], [Q.p2, n2 + 0.16], [Q.h3a, z3 - HOLD], [Q.h3b, z3], [QE, z3 + 1.1]];
+    var X = [[0, c1], [Q.h1, c1], [Q.p1 - 0.05, Math.max(c1, x1 + 0.76)], [Q.h2a, c2], [Q.h2b, c2], [Q.p2 - 0.03, Math.min(0.52, Math.max(P2[1] + 0.76, c2))], [Q.h3a, c3], [QE, c3]];
+    function when(zz) { for (var q = 0; q < 1; q += 0.004) if (along(Z, q) >= zz) return q; return 1; }
+    var o1 = Math.min(when(-0.5), Q.h2a - 0.01), o2 = Math.max(Q.h2b + 0.1, Math.min(when(ZB - 0.5), Q.h3a - 0.01)); // the glass door stays shut while banner 2 is read
+    SET = { ds: [d1, d2, d3], N: [[x1, n1, yaw], [P2[1], n2, yaw], [P3[1], z3 + d3, yaw]], Z: Z, X: X, O1: [o1 - 0.13, o1], O2: [Math.max(Q.h2b + 0.01, o2 - 0.13), o2],
+      hold: [[0, Q.h1], [Q.h2a, Q.h2b], [Q.h3a, Q.h3b]], stops: [0, Q.h2a - 0.05, Q.h3a - 0.05, 1] };
   }
   function along(P, p) { // smooth curve through the points, without overshoot
     var n = P.length, i = 0; while (i < n - 2 && p > P[i + 1][0]) i++;
@@ -171,11 +215,7 @@ void main(){ FC=gl_FragCoord.xy; scene(); if(L<=0.) return;
     var A = P[i], B = P[i + 1], h = B[0] - A[0], t = cl((p - A[0]) / h), t2 = t * t, t3 = t2 * t;
     return (2 * t3 - 3 * t2 + 1) * A[1] + (t3 - 2 * t2 + t) * h * sl(i) + (3 * t2 - 2 * t3) * B[1] + (t3 - t2) * h * sl(i + 1);
   }
-  function view(m, W, H) { // camera for this moment, in pixels of a W x H picture
-    var s = Math.max(W / 1672, H / 941), z = along(SET.Z, m.q) + 0.35 * sm(0, 0.7, m.v), x = along(SET.X, m.q);
-    var y = Y[0] + (Y[1] - Y[0]) * sm(-1, 0.6, z) + (Y[2] - Y[1]) * sm(ZB - 1, ZB + 0.2, z), v = 430 - 30 * sm(-1.5, 0.6, z) - 20 * sm(ZB - 1, ZB + 0.2, z);
-    return { x: x, y: y, z: z, f: FSRC * s, py: H / 2 - (470.5 - v) * s };
-  }
+  function view(m, W, H) { return cam(along(SET.X, m.qq), along(SET.Z, m.qq), W, H); } // camera for this moment
   var budget = 1.5e6, slow = 0, count = 0;
   var sharp = false, soft = 1, rest = 0;
   function size() { // lighter while moving, full sharpness when the page is still
@@ -183,16 +223,16 @@ void main(){ FC=gl_FragCoord.xy; scene(); if(L<=0.) return;
     d = Math.min(d, Math.sqrt((sharp ? 5.2e6 : budget) / (w * h))); d *= soft; var W = Math.round(w * d), H = Math.round(h * d);
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); }
   }
-  function settle() { clearTimeout(rest); if (budget < 1.5e6) return; rest = setTimeout(function () { if (!ok || raf || parts(cur).v > 0.1) return; sharp = true; size(); render(cur); }, 140); }
+  function settle() { clearTimeout(rest); if (budget < 1.5e6) return; rest = setTimeout(function () { if (!ok || raf || parts(cur).v > 0.1 * TL) return; sharp = true; size(); render(cur); }, 140); }
   function pace(ms) { // keeps motion smooth: if frames run late, draw slightly fewer pixels
     if (ms > 200) return; count++; if (ms > 22) slow++;
     if (count >= 24) { if (slow > 9 && budget > 5e5) { budget *= 0.62; size(); render(cur); } count = slow = 0; }
   }
   function render(all) {
-    if (!ok) return; var m = parts(all); if (m.v > 0.62) return; var hz = m.v > 0.14 ? 0.5 : 1; if (hz !== soft) { soft = hz; size(); } var W = cv.width, H = cv.height, c = view(m, W, H), p = m.q;
-    gl.uniform2f(U.R, W, H); gl.uniform3f(U.C, c.x, c.y, c.z); gl.uniform1f(U.L, sm(0, 0.36, m.v)); gl.uniform1f(U.F, c.f); gl.uniform1f(U.PY, H - c.py);
+    if (!ok) return; var m = parts(all); if (m.v > 0.62 * TL) return; var hz = m.v > 0.14 * TL ? 0.5 : 1; if (hz !== soft) { soft = hz; size(); } var W = cv.width, H = cv.height, c = view(m, W, H), p = m.q;
+    gl.uniform2f(U.R, W, H); gl.uniform3f(U.C, c.x, c.y, c.z); gl.uniform1f(U.L, sm(0, 0.36 * TL, m.v)); gl.uniform1f(U.F, c.f); gl.uniform1f(U.PY, H - c.py);
     for (var i = 0; i < 3; i++) gl.uniform3fv(U['N' + (i + 1)], SET.N[i]);
-    gl.uniform1f(U.O1, sm(0.15, 0.31, p)); gl.uniform1f(U.O2, sm(0.53, 0.7, p)); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform1f(U.O1, sm(SET.O1[0], SET.O1[1], p)); gl.uniform1f(U.O2, sm(SET.O2[0], SET.O2[1], p)); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function flat() { sec.classList.remove('is-live', 'is-gl'); sec.classList.add('is-flat'); } // plain picture with a normal text card
   function start(done) {
@@ -206,26 +246,34 @@ void main(){ FC=gl_FragCoord.xy; scene(); if(L<=0.) return;
     gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     var a = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
     ['R', 'C', 'F', 'PY', 'O1', 'O2', 'L', 'N1', 'N2', 'N3'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
-    var T = { B1: 'r1-bg', G1: 'r1-fg', D1: 'r1-door', B2: 'r2-bg', G2: 'r2-fg', B3: 'r3-bg', G3: 'r3-fg', GL: 'glass', S1: 'stand1', S2: 'stand2', S3: 'stand3' }, n = 0, names = Object.keys(T);
-    function put(i, im) {
+    var T = { B1: 'r1-bg', G1: 'r1-fg', D1: 'r1-door', B2: 'r2-bg', G2: 'r2-fg', B3: 'r3-bg', G3: 'r3-fg', GL: 'glass', S1: 'stand1', S2: 'stand2', S3: 'stand3' }, names = Object.keys(T);
+    // Only the reception is needed for the first picture. The other rooms load right after, while the visitor reads the first banner.
+    var FIRST = ['B1', 'G1', 'D1', 'S1'], left = FIRST.length, queue = [], busy = 0;
+    names.forEach(function (k, i) { // a 1x1 stand-in until each picture arrives, so nothing ever reads an empty texture
       gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(/^[GS]/.test(k) ? [0, 0, 0, 0] : [176, 168, 158, 255]));
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.uniform1i(gl.getUniformLocation(pr, names[i]), i); if (im.close) im.close();
-    }
-    var ready = [], q = 0;
-    function pump() { if (ready.length) { var r = ready.shift(); put(r[0], r[1]); if (++n === names.length) { ok = true; done(); return; } } if (n < names.length) { q = 1; requestAnimationFrame(pump); } }
-    names.forEach(function (k, i) {
-      fetch(base + T[k] + '.webp').then(function (r) { return r.blob(); }).then(function (b) { return createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); })
-        .then(function (im) { ready.push([i, im]); if (!q) pump(); }).catch(function () { });
+      gl.uniform1i(gl.getUniformLocation(pr, k), i);
     });
+    function pump() { // one upload per frame, so scrolling never stalls
+      busy = 0; var r = queue.shift(); if (!r) return;
+      gl.activeTexture(gl.TEXTURE0 + r[0]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, r[1]); gl.generateMipmap(gl.TEXTURE_2D); if (r[1].close) r[1].close();
+      if (FIRST.indexOf(names[r[0]]) >= 0) { if (--left === 0) { ok = true; done(); rest(); } } else if (ok && near) render(cur);
+      if (queue.length) { busy = 1; requestAnimationFrame(pump); }
+    }
+    function load(k, pri) {
+      fetch(base + T[k] + '.webp', { priority: pri }).then(function (r) { return r.blob(); }).then(function (b) { return createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); })
+        .then(function (im) { queue.push([names.indexOf(k), im]); if (!busy) { busy = 1; requestAnimationFrame(pump); } }).catch(function () { });
+    }
+    function rest() { names.forEach(function (k) { if (FIRST.indexOf(k) < 0) load(k, 'low'); }); }
+    FIRST.forEach(function (k) { load(k, 'high'); });
     }
     cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); ok = false; flat(); });
   }
 
   /* ---------- scroll ---------- */
   var raf = 0, near = true, cur = -1, then = 0, span = 1, top = 0;
-  function measure() { span = Math.max(1, sec.offsetHeight - stage.offsetHeight); TOT = Math.max(2, span / stage.offsetHeight); top = sec.getBoundingClientRect().top + window.pageYOffset; setup(); }
+  function measure() { span = Math.max(1, sec.offsetHeight - stage.offsetHeight); TOT = Math.max(2, span / stage.offsetHeight); QE = TOT / (TOT - TAIL); top = sec.getBoundingClientRect().top + window.pageYOffset; setup(); }
   function tick(now) {
     raf = 0; now = now || performance.now(); var t = cl((window.pageYOffset - top) / span), ms = now - then, moving = then && ms < 200; then = now; if (cur < 0) cur = t;
     var d = t - cur; cur = Math.abs(d) < 0.0003 || reduce ? t : cur + d * (1 - Math.exp(-(moving ? ms : 16) / 55));
@@ -241,8 +289,10 @@ void main(){ FC=gl_FragCoord.xy; scene(); if(L<=0.) return;
   sec._walk = function (p) { cur = p; ui(p); render(p); }; sec._set = function () { return SET; };
   if (reduce) { flat(); sec.classList.add('is-still'); }
   else {
-    var begun = false, go = function () { if (begun) return; begun = true; start(function () { size(); [0.15, 0.35, 0.5, 0.65, 0.78].forEach(render); render(Math.max(cur, 0)); sec.classList.add('is-live'); kick(); }); };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { requestAnimationFrame(function () { setTimeout(go, 0); }); }); else requestAnimationFrame(function () { setTimeout(go, 0); });
+    var begun = false, go = function () { if (begun) return; begun = true; start(function () { size(); render(Math.max(cur, 0)); sec.classList.add('is-live'); kick(); }); };
+    // the still picture and the first banner are already on screen, so the 3D is built once the page itself has loaded
+    var soon = function () { requestAnimationFrame(function () { setTimeout(go, 0); }); };
+    if (document.readyState === 'complete') soon(); else { window.addEventListener('load', soon, { once: true }); setTimeout(go, 4000); }
   }
   tick();
 })();

@@ -68,29 +68,43 @@
       var w = bw * D / f, h = bh * D / f, yt = c.y + (c.py - top) * D / f;
       return { n: cz + D, x: cx + (sx - W / 2) / f * D + w / 2, w: w, h: h, y0: yt - h, D: D, cx: cx, cz: cz, pw: w, ph: h, py0: yt - h };
     }
-    var b1, b2, b3, z1 = -Z1, s1 = 0.3, z2, z3, X, D, i, n2 = wide ? 2.2 : 2.5;
+    var b1, b2, b3, z1 = -Z1, s1 = 0.3, z3, X, D, i, K;
     D = fit(z1 + s1);
     if (wide) b1 = roll(D, 0, z1 + s1, RS); else b1 = roll(D, -0.95, z1 + s1, (W - 1.2 * f / D) / 2);
-    if (b1.x < -1.2) { b1.x = -1.2; }
-    z2 = n2 - 3; for (i = 0; i < 3; i++) { D = fit(z2); z2 = n2 - D; }
-    var c2 = wide ? 0 : -0.1; b2 = roll(D, c2, z2, (W - 1.2 * f / D) / 2);
+    if (b1.x < -1.2) b1.x = -1.2;
+    // board 2 stands at the left of the consultation room, clear of the glass door; the camera heads to it, then turns to the door
+    var n2 = ZB - 0.18, e2, x2, c2;
+    if (wide) {
+      e2 = 0.16; D = n2 - e2; K = Math.min(1, D / fit(e2)); // seen whole as the camera steps through the first door
+      x2 = Math.max(-1.83 + 0.62 * K, D2X(-0.6 - 0.62 * K)); c2 = 0;
+    } else {
+      e2 = 0.42; D = n2 - e2; K = Math.min(1, 0.95 * (D - 0.5) / fit(e2)); x2 = -0.66 - 0.6 * K; c2 = x2; // smaller on phones, so it stays whole while the camera walks up to it
+    }
+    function D2X(v) { return v; }
+    b2 = roll(D, c2, e2, 0); b2.x = x2; b2.w *= K; b2.h *= K; b2.pw *= K; b2.ph *= K; b2.py0 *= K; b2.k = K;
     if (wide) {
       // the third board stands in the front left corner of the treatment room, clear of the chair
       var w3 = 0.97, D3 = w3 * f / bw; z3 = CHAIR[1] - 0.1 - D3;
       var cx3 = -1.52 + (W / 2 - SIDE) / f * D3; b3 = board(D3, cx3, z3, SIDE); z3 = b3.n - b3.D;
-      X = [[z1, 0], [b1.n + 0.05, Math.max(0, b1.x + 0.84)], [z2 - 1.2, 0], [z2, 0], [0.16, 0], [b2.n + 0.05, b2.x + 0.82], [ZB - 0.05, -0.25], [z3, cx3]];
+      X = [[z1, 0], [z1 + 0.9, -0.18], [b1.n + 0.05, Math.max(-0.05, b1.x + 0.84)], [-0.6, 0], [0.16, 0], [1.1, -0.42], [n2 - 0.35, -0.3], [ZB + 0.05, -0.22], [z3, cx3]];
     } else {
       z3 = 4.0; b3 = board(2.0, 0.42, z3, (W - bw) / 2); z3 = b3.n - b3.D;
-      X = [[z1, -0.95], [z1 + s1, -0.95], [z2 - 1.8, c2], [z2, c2], [0.16, c2], [b2.n + 0.05, b2.x + 0.8], [ZB - 0.1, 0.45], [z3, 0.42]];
+      X = [[z1, -0.95], [z1 + s1, -0.95], [-2.2, -0.1], [0.16, -0.08], [e2, c2], [e2 + 0.5, c2], [ZB - 0.12, 0.42], [z3, 0.42]];
     }
-    X = X.filter(function (p, k) { return k === 0 || p[0] > X[k - 1][0] + 0.05; }); // keep the path moving forward
-    var V = (z3 - z1) / Math.max(0.5, TOT - TAIL); // depth per screen of scrolling
-    X.push([z3 + V * TAIL + 0.5, X[X.length - 1][1]]);
-    var zmax = b3.n - 0.4; // the ending stops short of walking into the last board
-    // doors finish opening just before their board comes into view
-    var o1 = Math.min(z2 - 1.3, -0.6), o2 = Math.min(Math.max(b2.n + 0.15, z3 - 1.6), ZB - 0.5);
-    return { wide: wide, f: f, V: V, z0: z1, zs: [z1, z2, z3], B: [b1, b2, b3], X: X, O1: [o1 - 1.0, o1], O2: [o2 - 1.0, o2], TOP: TOP, BOT: BOT,
-      stops: [z1, o1 - 0.3, o2 - 0.3, z3 + 0.2], zmax: zmax };
+    X = X.filter(function (p, k) { return k === 0 || p[0] > X[k - 1][0] + 0.04; }); // keep the path moving forward
+    // the camera moves at one steady speed along its path (sideways steps count too)
+    var N = 1600, PZ = new Float32Array(N + 1), PX = new Float32Array(N + 1), PS = new Float32Array(N + 1);
+    for (i = 0; i <= N; i++) { PZ[i] = z1 + (z3 - z1) * i / N; PX[i] = along(X, PZ[i]); if (i) PS[i] = PS[i - 1] + Math.hypot(PZ[i] - PZ[i - 1], PX[i] - PX[i - 1]); }
+    var L = PS[N], V = L / Math.max(0.5, TOT - TAIL), zmax = b3.n - 0.4;
+    function at(u) { // camera position after u screens of scrolling
+      var s2 = V * u; if (s2 >= L) return { z: Math.min(zmax, z3 + (s2 - L)), x: PX[N] };
+      var lo = 0, hi = N; while (hi - lo > 1) { var m = (lo + hi) >> 1; if (PS[m] <= s2) lo = m; else hi = m; }
+      var t = (s2 - PS[lo]) / Math.max(1e-9, PS[hi] - PS[lo]); return { z: PZ[lo] + (PZ[hi] - PZ[lo]) * t, x: PX[lo] + (PX[hi] - PX[lo]) * t };
+    }
+    // doors finish opening before the camera reaches them; the glass door waits until board 2 has been read
+    var o1 = wide ? -1.0 : -1.8, o2 = Math.min(ZB - 0.45, Math.max(n2 - 1.0, wide ? 2.6 : 2.4));
+    return { wide: wide, f: f, V: V, at: at, z0: z1, zs: [z1, e2, z3], B: [b1, b2, b3], X: X, O1: [o1 - 1.0, o1], O2: [o2 - 1.0, o2], TOP: TOP, BOT: BOT,
+      stops: [z1, -0.4, ZB - 0.2, z3 + 0.2], zmax: zmax };
   }
 
   /* ---------- timeline ---------- */
@@ -105,8 +119,8 @@
     if (ok && setTex) setTex();
   }
   function where(all) { // camera for this moment: steady speed, then the hand-over
-    var u = all * TOT, z = Math.min(PL.zmax, PL.z0 + PL.V * u);
-    return { u: u, w: reduce ? 0 : Math.max(0, u - (TOT - TAIL)) / TAIL, z: z, x: along(PL.X, z) };
+    var u = all * TOT, p = PL.at(u);
+    return { u: u, w: reduce ? 0 : Math.max(0, u - (TOT - TAIL)) / TAIL, z: p.z, x: p.x };
   }
   function doors(z) { return [sm(PL.O1[0], PL.O1[1], z), sm(PL.O2[0], PL.O2[1], z)]; }
   function ui(all) {
@@ -121,21 +135,25 @@
     for (i = 0; i < marks.length; i++) { marks[i].classList.toggle('is-on', i === room); marks[i].style.setProperty('--f', cl((m.z - S[i]) / (S[i + 1] - S[i])).toFixed(3)); }
     if (!reduce) place(m, room);
   }
-  /* Lay each board's real text exactly over the board in the picture. It shows only while the whole board is in view; while a board
-     is partly hidden or passing by, the 3D picture of it shows alone. Before the 3D is ready, each board rests where it reads best. */
+  /* Lay each board's real text exactly over the board in the picture, so it stays sharp while the camera walks up to it. It hides
+     while a door frame or a nearer board covers part of it (then the 3D picture of it shows alone). Before the 3D is ready, each
+     board rests where it reads best. */
   function place(m, room) {
     var c = cam(m.x, m.z, SW, SH), o = doors(m.z), fade = 1 - sm(0, 0.25, m.w);
     boards.forEach(function (bd, k) {
       var b = PL.B[k], v = c, a, j, g;
       if (ok) {
-        g = gap(c, b, SW, SH, PL.TOP - 10, PL.BOT - 8, o); a = g < -1e8 || g === -1 ? 0 : cl((g + 28) / 28) * fade;
+        g = gap(c, { n: b.n, x: b.x, w: b.pw, h: b.ph, y0: b.py0 }, 1e6, 1e6, -1e6, -1e6, o); a = g < -1e8 || g === -1 || b.n - c.z < 0.6 ? 0 : fade;
         for (j = 0; j < k && a > 0; j++) { var q = PL.B[j], dq = q.n - c.z, db = b.n - c.z; if (dq < 0.05) continue; // a nearer board in front of it
           if ((q.x - q.w / 2 - c.x) / dq < (b.x + b.w / 2 - c.x) / db && (q.x + q.w / 2 - c.x) / dq > (b.x - b.w / 2 - c.x) / db) a = 0; }
       } else { v = k ? cam(b.cx, b.cz, SW, SH) : cam(along(PL.X, PL.z0), PL.z0, SW, SH); a = k === room ? fade : 0; } // board 1 as in the first 3D picture
-      if (a < 0.005) { if (bd.a !== 0) { bd.el.style.display = 'none'; bd.a = 0; } return; }
+      if (a < 0.005) { // fade out, then take it off the page
+        if (bd.a !== 0) { bd.el.style.opacity = '0'; bd.el.style.pointerEvents = 'none'; bd.a = 0; clearTimeout(bd.h); bd.h = setTimeout(function () { if (!bd.a) bd.el.style.display = 'none'; }, 260); }
+        return;
+      }
       var kk = v.f / (b.n - v.z), tf = 'translate(' + (SW / 2 + (b.x - b.pw / 2 - v.x) * kk).toFixed(2) + 'px,' + (v.py - (b.py0 + b.ph - v.y) * kk).toFixed(2) + 'px) scale(' + (b.pw * kk / DIM[k][0]).toFixed(4) + ')';
-      if (bd.a <= 0) bd.el.style.display = 'block';
       if (tf !== bd.t) { bd.el.style.transform = tf; bd.t = tf; }
+      if (bd.a <= 0) { clearTimeout(bd.h); bd.el.style.display = 'block'; }
       if (Math.abs(a - bd.a) > 0.01 || (a === 1) !== (bd.a === 1)) { bd.el.style.opacity = a > 0.995 ? '' : a.toFixed(3); bd.el.style.pointerEvents = a > 0.6 ? '' : 'none'; }
       bd.a = a;
     });

@@ -86,10 +86,10 @@
       // the third board stands in the front left corner of the treatment room, clear of the chair
       var w3 = 0.97, D3 = w3 * f / bw; z3 = CHAIR[1] - 0.1 - D3;
       var cx3 = -1.52 + (W / 2 - SIDE) / f * D3; b3 = board(D3, cx3, z3, SIDE); z3 = b3.n - b3.D;
-      X = [[z1, 0], [z1 + 0.9, -0.18], [b1.n + 0.05, Math.max(-0.05, b1.x + 0.84)], [-0.6, 0], [0.16, 0], [1.1, -0.42], [n2 - 0.35, -0.3], [ZB + 0.05, -0.22], [z3, cx3]];
+      X = [[z1, 0], [z1 + 0.9, -0.18], [b1.n + 0.05, Math.max(-0.05, b1.x + 0.84)], [-1.4, 0.16], [-0.7, 0.1], [0.16, 0.02], [1.1, -0.42], [n2 - 0.35, -0.3], [ZB + 0.05, -0.22], [z3, cx3]];
     } else {
       z3 = 4.0; b3 = board(2.0, 0.42, z3, (W - bw) / 2); z3 = b3.n - b3.D;
-      X = [[z1, -0.95], [z1 + s1, -0.95], [-2.2, -0.1], [0.16, -0.08], [e2, c2], [e2 + 0.5, c2], [ZB - 0.12, 0.42], [z3, 0.42]];
+      X = [[z1, -0.95], [z1 + s1, -0.95], [-2.6, 0.08], [-1.4, 0.16], [0.16, -0.02], [e2, c2], [e2 + 0.5, c2], [ZB - 0.12, 0.42], [z3, 0.42]];
     }
     X = X.filter(function (p, k) { return k === 0 || p[0] > X[k - 1][0] + 0.04; }); // keep the path moving forward
     // the camera moves at one steady speed along its path (sideways steps count too)
@@ -102,7 +102,7 @@
       var t = (s2 - PS[lo]) / Math.max(1e-9, PS[hi] - PS[lo]); return { z: PZ[lo] + (PZ[hi] - PZ[lo]) * t, x: PX[lo] + (PX[hi] - PX[lo]) * t };
     }
     // doors finish opening before the camera reaches them; the glass door waits until board 2 has been read
-    var o1 = wide ? -1.0 : -1.8, o2 = Math.min(ZB - 0.45, Math.max(n2 - 1.0, wide ? 2.6 : 2.4));
+    var o1 = wide ? -0.8 : -1.6, o2 = Math.min(ZB - 0.45, Math.max(n2 - 1.0, wide ? 2.6 : 2.4));
     return { wide: wide, f: f, V: V, at: at, z0: z1, zs: [z1, e2, z3], B: [b1, b2, b3], X: X, O1: [o1 - 1.0, o1], O2: [o2 - 1.0, o2], TOP: TOP, BOT: BOT,
       stops: [z1, -0.4, ZB - 0.2, z3 + 0.2], zmax: zmax };
   }

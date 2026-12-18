@@ -1015,7 +1015,7 @@ li:nth-child(n+7){--d:6}
 /* walkthrough boards: real text laid exactly over the boards in the 3D picture (positioned by walk.js). Sizes are design pixels. */
 .zd-boards{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none}
 .zd-walk.is-flat .zd-boards,.zd-walk.is-still .zd-boards{display:none}
-.zd-board{position:absolute;left:0;top:0;width:1184px;height:800px;transform-origin:0 0;display:none;transition:opacity .2s;pointer-events:auto;font-family:'Source Sans 3',system-ui,sans-serif;color:#4E4E4E;line-height:1.3;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.zd-board{position:absolute;left:0;top:0;width:1184px;height:800px;transform-origin:0 0;display:none;pointer-events:auto;font-family:'Source Sans 3',system-ui,sans-serif;color:#4E4E4E;line-height:1.3;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 .zd-walk.is-tall .zd-board{width:640px;height:928px}
 :where(.zd-board) :where(p,figure,blockquote,ul){margin:0;padding:0}
 .zd-bp{position:absolute;inset:0;box-sizing:border-box;border:12px solid #2C323C;border-radius:6px;overflow:hidden;background:#FFF;display:grid}
@@ -1258,3 +1258,13 @@ select.zd-bk-in{background-color:#F7FAFB;background-image:linear-gradient(45deg,
 .is-tall .zd-b3-ck svg{width:28px;height:28px}
 .zd-b3-ck li{text-wrap:balance}
 .is-tall .zd-b3-note{display:none}
+
+/* standees: the room's own light on the print (baked into the 3D picture too, so the two always match) */
+.zd-b-lit,.zd-b-sheen{position:absolute;inset:0;pointer-events:none;z-index:5}
+.zd-b-lit{mix-blend-mode:multiply;background:linear-gradient(180deg,rgba(0,0,0,0) 60%,rgba(0,0,0,.07) 100%),linear-gradient(90deg,rgba(0,0,0,0) 0,rgba(0,0,0,.06) 100%),var(--tint,#F1F0EB)}
+.zd-b1 .zd-b-lit,.zd-b2 .zd-b-lit{background:linear-gradient(90deg,rgba(0,0,0,.2) 0,rgba(0,0,0,.05) 1.2%,rgba(0,0,0,0) 2.6%,rgba(0,0,0,0) 97.4%,rgba(0,0,0,.06) 98.8%,rgba(0,0,0,.24) 100%),linear-gradient(180deg,rgba(0,0,0,.05) 0,rgba(0,0,0,0) 5%,rgba(0,0,0,0) 60%,rgba(0,0,0,.07) 100%),linear-gradient(90deg,rgba(0,0,0,0) 0,rgba(0,0,0,.06) 100%),var(--tint)}
+.zd-b1{--tint:#F3EFE7}
+.zd-b2{--tint:#F1F0EB}
+.zd-b3{--tint:#F3F4F2}
+.zd-b-sheen{mix-blend-mode:screen;background:linear-gradient(104deg,rgba(255,255,255,0) 14%,rgba(255,255,255,.08) 27%,rgba(255,255,255,0) 41%)}
+.zd-b3 .zd-b-lit{box-shadow:inset 0 3px 0 rgba(255,255,255,.35),inset 0 -4px 0 rgba(0,0,0,.18)}

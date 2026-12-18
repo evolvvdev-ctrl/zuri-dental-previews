@@ -1045,53 +1045,41 @@ li:nth-child(2),.zd-q:nth-child(2),.zd-ft-go-t>:nth-child(2){--d:1}li:nth-child(
 .zd-b-navy{background:#1F3567;color:#FFF}
 .zd-b-btn:hover{filter:brightness(1.06)}
 .zd-b-stars{display:block;width:150px;height:28px;background:linear-gradient(90deg,#EEB721 96%,#D5DAE4 0);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 28'%3E%3Cpath d='M13.9 1.6a1.2 1.2 0 0 1 2.2 0l3.1 6.4a1.2 1.2 0 0 0 .9.7l7 1a1.2 1.2 0 0 1 .7 2.1l-5.1 5a1.2 1.2 0 0 0-.3 1l1.2 7a1.2 1.2 0 0 1-1.8 1.3L15.6 23a1.2 1.2 0 0 0-1.1 0l-6.3 3.3a1.2 1.2 0 0 1-1.8-1.3l1.2-7a1.2 1.2 0 0 0-.3-1l-5.1-5a1.2 1.2 0 0 1 .7-2.1l7-1a1.2 1.2 0 0 0 .9-.7z'/%3E%3C/svg%3E") 0 0/30px 28px repeat-x;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 28'%3E%3Cpath d='M13.9 1.6a1.2 1.2 0 0 1 2.2 0l3.1 6.4a1.2 1.2 0 0 0 .9.7l7 1a1.2 1.2 0 0 1 .7 2.1l-5.1 5a1.2 1.2 0 0 0-.3 1l1.2 7a1.2 1.2 0 0 1-1.8 1.3L15.6 23a1.2 1.2 0 0 0-1.1 0l-6.3 3.3a1.2 1.2 0 0 1-1.8-1.3l1.2-7a1.2 1.2 0 0 0-.3-1l-5.1-5a1.2 1.2 0 0 1 .7-2.1l7-1a1.2 1.2 0 0 0 .9-.7z'/%3E%3C/svg%3E") 0 0/30px 28px repeat-x}
-/* board 1: reception */
-.zd-b1 .zd-bp{grid-template-columns:minmax(0,1fr) 452px;grid-template-rows:1fr auto;grid-template-areas:"a b" "r b"}
-.zd-b1-a{grid-area:a;padding:46px 52px 0;display:flex;flex-direction:column}
-.zd-b-rate{display:flex;align-items:center;gap:16px;color:#1F3567}
-.zd-b-rate>b{font:700 66px/1 Rosario,Georgia,serif;letter-spacing:-.02em}
-.zd-b-rate small{display:flex;align-items:center;gap:9px;margin-top:9px;font-size:21px;font-weight:600;color:#4E4E4E}
-.zd-b-rate small img{width:22px;height:22px}
-.zd-b-rate em{margin-left:auto;padding:11px 18px;border-radius:999px;background:#E3F6F7;font-style:normal;font-size:21px;font-weight:700;color:#1F3567}
-.zd-b1-a .zd-b-h{margin-top:34px;font-size:66px}
-.zd-b1-a .zd-b-lead{margin-top:24px;font-size:28px;line-height:1.4}
-.zd-b1-b{grid-area:b;background:#5DCDD3;padding:48px 44px;display:flex;flex-direction:column;justify-content:center;gap:20px}
-.zd-b-promise{display:flex;gap:16px;align-items:flex-start;margin-bottom:12px;font-size:27px;font-weight:600;line-height:1.3;color:#1F3567}
-.zd-b-promise svg{flex:none;width:34px;height:34px;margin-top:2px}
-.zd-b1-b .zd-b-btn{height:82px;font-size:28px}
-.zd-b1-b .zd-b-btn svg{width:30px;height:30px}
-.zd-b-rev{grid-area:r;margin:0 52px;padding:26px 0 40px;border-top:2px solid #E4E9F0;display:flex;gap:20px;align-items:flex-start}
-.zd-b-rev>span{flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#EEB721;color:#1F3567;font:700 28px/1 Rosario,Georgia,serif}
-.zd-b-rev blockquote{font-size:26px;font-weight:600;line-height:1.3;color:#1F3567}
-.zd-b-rev figcaption{display:flex;align-items:center;gap:12px;margin-top:10px;font-size:20px;font-weight:600;color:#5B6577}
-.zd-b-rev .zd-b-stars{width:105px;height:20px;-webkit-mask-size:21px 20px;mask-size:21px 20px}
-.is-tall .zd-b1 .zd-bp{grid-template-columns:1fr;grid-template-rows:1fr auto auto;grid-template-areas:"a" "b" "r"}
-.is-tall .zd-b1-a{padding:40px 40px 26px}
-.is-tall .zd-b-rate>b{font-size:58px}.is-tall .zd-b-rate small,.is-tall .zd-b-rate em{font-size:20px}.is-tall .zd-b-rate .zd-b-stars{width:120px;height:23px;-webkit-mask-size:24px 23px;mask-size:24px 23px}
-.is-tall .zd-b1-a .zd-b-h{margin-top:28px;font-size:56px}
-.is-tall .zd-b1-a .zd-b-lead{margin-top:18px;font-size:27px}
-.is-tall .zd-b1-b{padding:30px 40px 32px;gap:14px}
-.is-tall .zd-b-promise{font-size:25px;margin-bottom:6px}
-.is-tall .zd-b1-b .zd-b-btn{height:68px;font-size:26px}
-.is-tall .zd-b-rev{margin:0;padding:24px 40px 28px;border:0;background:#1F3567}
-.is-tall .zd-b-rev blockquote{font-size:24px;color:#FFF}.is-tall .zd-b-rev figcaption{font-size:19px;color:#BFD0EA}
-/* board 2: consultation */
-.zd-b2 .zd-bp{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-rows:300px 1fr;grid-template-areas:"p p" "h l";background:#5DCDD3}
-.zd-b2-photo{grid-area:p;background:#C8D3DC url(../img/team-front-desk-1000.webp) 50% 22%/cover;border-bottom:10px solid #EEB721}
-.zd-b2-c{display:contents}
-.zd-b2-h{grid-area:h;padding:34px 22px 40px 48px;display:flex;flex-direction:column}.zd-b2-l{grid-area:l;padding:34px 48px 40px 22px;display:flex;flex-direction:column}
-.zd-b2-c .zd-b-h{font-size:62px}
-.zd-b2-c .zd-b-lead{margin-top:18px;font-size:27px;font-weight:600;color:#1F3567;line-height:1.3}
-.zd-b2-c ul{list-style:none;display:grid;gap:14px;margin:0}
-.zd-b2-c li{display:flex;gap:16px;align-items:flex-start;font-size:25px;font-weight:500;line-height:1.28;color:#1F3567;text-wrap:pretty}
-.zd-b2-c li svg{flex:none;width:30px;height:30px;margin-top:1px}
-.zd-b2-c .zd-b-btn{margin-top:auto;height:76px;font-size:26px}
-.is-tall .zd-b2 .zd-bp{grid-template-columns:1fr;grid-template-rows:300px auto 1fr;grid-template-areas:"p" "h" "l"}
-.is-tall .zd-b2-photo{background-position:50% 30%}
-.is-tall .zd-b2-h{padding:28px 38px 0}.is-tall .zd-b2-l{padding:18px 38px 32px}
-.is-tall .zd-b2-c .zd-b-h{font-size:52px}.is-tall .zd-b2-c .zd-b-lead{font-size:25px;margin-top:12px}
-.is-tall .zd-b2-c ul{gap:11px}.is-tall .zd-b2-c li{font-size:23px}
-.is-tall .zd-b2-c .zd-b-btn{height:66px;font-size:25px}
+/* boards 1 and 2: roll-up banners, the same size in every layout (the metal top and stand are drawn in 3D) */
+.zd-board.zd-b1,.zd-board.zd-b2,.is-tall .zd-board.zd-b1,.is-tall .zd-board.zd-b2{width:1080px;height:1626px}
+.zd-b1 .zd-bp,.zd-b2 .zd-bp{display:flex;flex-direction:column;border:0;border-radius:0}
+.zd-b1 .zd-bp::after,.zd-b2 .zd-bp::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(20,30,52,.2),rgba(20,30,52,0) 38px),linear-gradient(90deg,rgba(20,30,52,.06),rgba(20,30,52,0) 26px,rgba(20,30,52,0) calc(100% - 26px),rgba(20,30,52,.07))}
+.zd-b1 .zd-b-btn,.zd-b2 .zd-b-btn{height:112px;border-radius:12px;font-size:43px;gap:18px}
+.zd-b1 .zd-b-btn svg{width:44px;height:44px}
+.zd-b1-a{flex:1;background:#FFF;padding:74px 72px 0;display:flex;flex-direction:column}
+.zd-b-rate{display:flex;align-items:center;gap:22px;color:#1F3567}
+.zd-b-rate>b{font:700 96px/1 Rosario,Georgia,serif;letter-spacing:-.02em}
+.zd-b-rate .zd-b-stars{width:240px;height:44px;-webkit-mask-size:48px 44px;mask-size:48px 44px}
+.zd-b-rate small{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:33px;font-weight:600;color:#4E4E4E}
+.zd-b-rate small img{width:34px;height:34px}
+.zd-b-rate em{margin-left:auto;padding:18px 28px;border-radius:999px;background:#E3F6F7;font-style:normal;font-size:34px;font-weight:700;color:#1F3567}
+.zd-b1-a .zd-b-h{margin-top:50px;font-size:106px;line-height:1.0}
+.zd-b1-a .zd-b-lead{margin-top:34px;font-size:50px;line-height:1.34}
+.zd-b1-b{background:#5DCDD3;padding:54px 72px 58px;display:flex;flex-direction:column;gap:22px}
+.zd-board .zd-b-promise{display:flex;gap:22px;align-items:flex-start;margin-bottom:16px;font-size:42px;font-weight:600;line-height:1.3;color:#1F3567}
+.zd-b-promise svg{flex:none;width:52px;height:52px;margin-top:2px}
+.zd-board .zd-b-rev{background:#1F3567;padding:46px 72px 50px;display:flex;gap:30px;align-items:flex-start}
+.zd-b-rev>span{flex:none;display:grid;place-items:center;width:92px;height:92px;border-radius:50%;background:#EEB721;color:#1F3567;font:700 46px/1 Rosario,Georgia,serif}
+.zd-b-rev blockquote{font-size:41px;font-weight:600;line-height:1.28;color:#FFF}
+.zd-b-rev figcaption{display:flex;align-items:center;gap:16px;margin-top:16px;font-size:31px;font-weight:600;color:#BFD0EA}
+.zd-b-rev .zd-b-stars{width:150px;height:27px;-webkit-mask-size:30px 27px;mask-size:30px 27px}
+.zd-b2-photo{height:540px;flex:none;background:#C8D3DC url(../img/team-front-desk-1000.webp) 50% 28%/cover;border-bottom:14px solid #EEB721}
+.zd-b2 .zd-b2-c{flex:1;background:#5DCDD3;padding:58px 72px 64px;display:flex;flex-direction:column;justify-content:space-between}
+.zd-b2-c .zd-b-h{font-size:100px}
+.zd-b2-c .zd-b-lead{margin-top:26px;font-size:48px;font-weight:600;color:#1F3567;line-height:1.3}
+.zd-board .zd-b2-c ul{list-style:none;display:grid;gap:26px;margin:40px 0 0}
+.zd-b2-c li{display:flex;gap:24px;align-items:flex-start;font-size:43px;font-weight:500;line-height:1.26;color:#1F3567;text-wrap:pretty}
+.zd-b2-c li svg{flex:none;width:50px;height:50px;margin-top:2px}
+.zd-b2-l{display:flex;flex-direction:column;gap:40px}
+/* before the 3D is ready: a simple metal top and stand around the roll-up banners */
+.zd-b1 .zd-b-legs,.zd-b2 .zd-b-legs{height:0}
+.zd-b1 .zd-b-legs::before,.zd-b2 .zd-b-legs::before{left:-60px;right:-60px;width:auto;top:0;height:108px;bottom:auto;background:linear-gradient(#20252d 0 10px,#9aa1ab 10px,#d9dde2 45%,#7d848e 70%,#565c65);border-radius:0 0 14px 14px}
+.zd-b1 .zd-b-legs::after,.zd-b2 .zd-b-legs::after{left:-60px;right:-60px;width:auto;top:-1672px;height:46px;bottom:auto;background:linear-gradient(#b8bec6,#eef0f3 40%,#8e959f);border-radius:12px}
 /* board 3: treatment room */
 .zd-b3 .zd-bp{background:#1F3567;grid-template-columns:minmax(0,1fr) minmax(0,1fr);color:#FFF}
 .zd-b3-a{padding:58px 28px 56px 56px;display:flex;flex-direction:column;justify-content:center}

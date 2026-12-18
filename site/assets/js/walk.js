@@ -48,49 +48,60 @@
     return g;
   }
   /* The plan for a W x H picture: where each board stands, how big it is, and the camera's path (x by depth z).
-     The camera moves at one steady speed; each board is seen whole for a stretch before the camera walks past it. */
+     Boards 1 and 2 are roll-up banners (1.2 wide, 1.78 tall, on the floor); board 3 is a wide board on two posts (laptops) or a
+     tall one (phones). The camera moves at one steady speed; each board is seen whole for a stretch before the camera walks past it. */
   function plan(W, H, bar, TOT, TAIL) {
     var s = Math.max(W / 1672, H / 941), f = FSRC * s, wide = W > 900 && W / H > 1.12;
-    var TOP = wide ? 96 : 112, BOT = Math.max(18, (bar || 0) + 12), SIDE = wide ? Math.round(W * 0.06) : 12, band = H - TOP - BOT;
-    var AS = wide ? 1184 / 800 : 640 / 928, bw = Math.min(wide ? 0.62 * W : W - 2 * SIDE, (wide ? 0.82 : 0.96) * band * AS), bh = bw / AS;
-    function board(n, D, cx, cz, sx) { // board seen whole at distance D from camera (cx, cz), its left edge at screen x = sx
-      var c = cam(cx, cz, W, H), top = TOP + (band - bh) / 2;
-      D = Math.min(D, (c.y - 0.12) * f / Math.max(40, top + bh - c.py), (2.05 - c.y) * f / Math.max(40, c.py - top)); // stays above the floor, below the ceiling
-      var w = bw * D / f, h = bh * D / f, yt = c.y + (c.py - top) * D / f;
-      return { n: cz + D, x: cx + (sx - W / 2) / f * D + w / 2, w: w, h: h, y0: yt - h, D: D, cx: cx, cz: cz };
+    var TOP = wide ? 94 : 112, BOT = Math.max(18, (bar || 0) + 12), SIDE = wide ? Math.round(W * 0.06) : 12, band = H - TOP - BOT;
+    var RS = wide ? Math.max(26, Math.round(W * 0.045)) : 12; // margin beside a roll-up banner
+    function fit(cz) { // distance at which a roll-up banner just fits on screen, seen from depth cz
+      var c = cam(0, cz, W, H), up = (1.78 - c.y) * f / Math.max(60, c.py - TOP), dn = c.y * f / Math.max(60, H - BOT - c.py), ac = 1.2 * f / Math.max(80, W - 2 * RS);
+      return Math.min(4.4, Math.max(2.2, Math.max(up, dn, ac) * 1.03));
     }
-    var b1, b2, b3, z1 = -Z1, z2, z3, X, s1 = 0.5;
+    function roll(D, cx, cz, sx) { // roll-up banner seen whole at distance D from camera (cx, cz), its left edge at screen x = sx
+      return { roll: true, n: cz + D, x: cx + (sx - W / 2) / f * D + 0.6, w: 1.2, h: 1.78, y0: 0, D: D, cx: cx, cz: cz, pw: 1.08, ph: 1.626, py0: 0.108 };
+    }
+    var AS = wide ? 1184 / 800 : 640 / 928, bw = Math.min(wide ? 0.62 * W : W - 2 * SIDE, (wide ? 0.82 : 0.96) * band * AS), bh = bw / AS;
+    function board(D, cx, cz, sx) { // board on posts seen whole at distance D from camera (cx, cz), its left edge at screen x = sx
+      var c = cam(cx, cz, W, H), top = TOP + (band - bh) / 2;
+      D = Math.min(D, (c.y - 0.12) * f / Math.max(40, top + bh - c.py), (2.05 - c.y) * f / Math.max(40, c.py - top)); // above the floor, below the ceiling
+      var w = bw * D / f, h = bh * D / f, yt = c.y + (c.py - top) * D / f;
+      return { n: cz + D, x: cx + (sx - W / 2) / f * D + w / 2, w: w, h: h, y0: yt - h, D: D, cx: cx, cz: cz, pw: w, ph: h, py0: yt - h };
+    }
+    var b1, b2, b3, z1 = -Z1, s1 = 0.3, z2, z3, X, D, i, n2 = wide ? 2.2 : 2.5;
+    D = fit(z1 + s1);
+    if (wide) b1 = roll(D, 0, z1 + s1, RS); else b1 = roll(D, -0.95, z1 + s1, (W - 1.2 * f / D) / 2);
+    if (b1.x < -1.2) { b1.x = -1.2; }
+    z2 = n2 - 3; for (i = 0; i < 3; i++) { D = fit(z2); z2 = n2 - D; }
+    var c2 = wide ? 0 : -0.1; b2 = roll(D, c2, z2, (W - 1.2 * f / D) / 2);
     if (wide) {
-      b1 = board(0, 2.4, 0, z1 + s1, SIDE);
-      z2 = -0.25; b2 = board(0, 2.4, 0, z2, (W - bw) / 2);
       // the third board stands in the front left corner of the treatment room, clear of the chair
       var w3 = 0.97, D3 = w3 * f / bw; z3 = CHAIR[1] - 0.1 - D3;
-      var cx3 = -1.52 + (W / 2 - SIDE) / f * D3; b3 = board(0, D3, cx3, z3, SIDE); z3 = b3.n - b3.D;
-      X = [[z1, 0], [b1.n + 0.05, Math.max(0, b1.x + b1.w / 2 + 0.24)], [z2 - 1.2, 0], [z2, 0], [b2.n, b2.x + b2.w / 2 + 0.22], [ZB - 0.05, -0.25], [z3, cx3]];
+      var cx3 = -1.52 + (W / 2 - SIDE) / f * D3; b3 = board(D3, cx3, z3, SIDE); z3 = b3.n - b3.D;
+      X = [[z1, 0], [b1.n + 0.05, Math.max(0, b1.x + 0.84)], [z2 - 1.2, 0], [z2, 0], [0.16, 0], [b2.n + 0.05, b2.x + 0.82], [ZB - 0.05, -0.25], [z3, cx3]];
     } else {
-      var mid = (W - bw) / 2; b1 = board(0, 3.0, -0.95, z1 + s1, mid);
-      b2 = board(0, 3.0, -0.1, -1.4, mid); z2 = b2.n - b2.D; if (b2.n < 1.6) { z2 += 1.6 - b2.n; b2 = board(0, b2.D, -0.1, z2, mid); }
-      z3 = 2.9; b3 = board(0, 3.0, 0.05, z3, mid); z3 = b3.n - b3.D;
-      X = [[z1, -0.95], [b1.n - 0.9, -0.12], [z2 - 1.1, -0.1], [z2, -0.1], [b2.n + 0.05, b2.x + b2.w / 2 + 0.22], [z3 - 0.5, 0.06], [z3, 0.05]];
+      z3 = 4.0; b3 = board(2.0, 0.42, z3, (W - bw) / 2); z3 = b3.n - b3.D;
+      X = [[z1, -0.95], [z1 + s1, -0.95], [z2 - 1.8, c2], [z2, c2], [0.16, c2], [b2.n + 0.05, b2.x + 0.8], [ZB - 0.1, 0.45], [z3, 0.42]];
     }
+    X = X.filter(function (p, k) { return k === 0 || p[0] > X[k - 1][0] + 0.05; }); // keep the path moving forward
     var V = (z3 - z1) / Math.max(0.5, TOT - TAIL); // depth per screen of scrolling
     X.push([z3 + V * TAIL + 0.5, X[X.length - 1][1]]);
     var zmax = b3.n - 0.4; // the ending stops short of walking into the last board
     // doors finish opening just before their board comes into view
-    var o1 = Math.min(z2 - (wide ? 1.35 : 1.25), -0.6), o2 = Math.min(Math.max(b2.n + 0.15, z3 - 1.6), ZB - 0.5);
+    var o1 = Math.min(z2 - 1.3, -0.6), o2 = Math.min(Math.max(b2.n + 0.15, z3 - 1.6), ZB - 0.5);
     return { wide: wide, f: f, V: V, z0: z1, zs: [z1, z2, z3], B: [b1, b2, b3], X: X, O1: [o1 - 1.0, o1], O2: [o2 - 1.0, o2], TOP: TOP, BOT: BOT,
       stops: [z1, o1 - 0.3, o2 - 0.3, z3 + 0.2], zmax: zmax };
   }
 
   /* ---------- timeline ---------- */
   // TOT: screens of scrolling through the section. TAIL: the last part, where the help section takes over (keep in step with .zd-help-pin in site.css)
-  var TAIL = 0.4, TOT = 4, PL = null, SW = 0, SH = 0, DW = 1184, DH = 800;
+  var TAIL = 0.4, TOT = 4, PL = null, SW = 0, SH = 0, DIM = [];
   function setup() {
     SW = stage.clientWidth; SH = stage.clientHeight;
     var bar = document.querySelector('.zd-bar'), low = bar && getComputedStyle(bar).display !== 'none' ? bar.offsetHeight : 0;
     PL = plan(SW, SH, low, TOT, TAIL); sec.classList.toggle('is-wide', PL.wide); sec.classList.toggle('is-tall', !PL.wide);
-    DW = PL.wide ? 1184 : 640; DH = PL.wide ? 800 : 928;
-    boards.forEach(function (bd, k) { var b = PL.B[k]; bd.el.style.setProperty('--legs', (b.y0 / b.h * DH).toFixed(1) + 'px'); bd.t = ''; });
+    DIM = [[1080, 1626], [1080, 1626], PL.wide ? [1184, 800] : [640, 928]]; // design size of each board's text layer
+    boards.forEach(function (bd, k) { var b = PL.B[k]; if (!b.roll) bd.el.style.setProperty('--legs', (b.py0 / b.ph * DIM[k][1]).toFixed(1) + 'px'); bd.t = ''; });
     if (ok && setTex) setTex();
   }
   function where(all) { // camera for this moment: steady speed, then the hand-over
@@ -122,7 +133,7 @@
           if ((q.x - q.w / 2 - c.x) / dq < (b.x + b.w / 2 - c.x) / db && (q.x + q.w / 2 - c.x) / dq > (b.x - b.w / 2 - c.x) / db) a = 0; }
       } else { v = k ? cam(b.cx, b.cz, SW, SH) : cam(along(PL.X, PL.z0), PL.z0, SW, SH); a = k === room ? fade : 0; } // board 1 as in the first 3D picture
       if (a < 0.005) { if (bd.a !== 0) { bd.el.style.display = 'none'; bd.a = 0; } return; }
-      var kk = v.f / (b.n - v.z), tf = 'translate(' + (SW / 2 + (b.x - b.w / 2 - v.x) * kk).toFixed(2) + 'px,' + (v.py - (b.y0 + b.h - v.y) * kk).toFixed(2) + 'px) scale(' + (b.w * kk / DW).toFixed(4) + ')';
+      var kk = v.f / (b.n - v.z), tf = 'translate(' + (SW / 2 + (b.x - b.pw / 2 - v.x) * kk).toFixed(2) + 'px,' + (v.py - (b.py0 + b.ph - v.y) * kk).toFixed(2) + 'px) scale(' + (b.pw * kk / DIM[k][0]).toFixed(4) + ')';
       if (bd.a <= 0) bd.el.style.display = 'block';
       if (tf !== bd.t) { bd.el.style.transform = tf; bd.t = tf; }
       if (Math.abs(a - bd.a) > 0.01 || (a === 1) !== (bd.a === 1)) { bd.el.style.opacity = a > 0.995 ? '' : a.toFixed(3); bd.el.style.pointerEvents = a > 0.6 ? '' : 'none'; }
@@ -163,6 +174,7 @@ vec4 banner(sampler2D t,vec3 ro,vec3 rd,vec3 N,vec3 Q,out float y){
   if(s<.06) return vec4(0.); vec3 h=ro+rd*s; float a=dot(h.xz-c,dir)/Q.x+.5;
   if(a<0.||a>1.||h.y<0.||h.y>Q.z+Q.y) return vec4(0.);
   y=h.y;
+  if(Q.z<.001){ vec4 k=textureLod(t,vec2(a,1.-h.y/Q.y),max(0.,log2(float(textureSize(t,0).x)/Q.x*s/F)-.35)+L*4.6); k.rgb*=mix(1.,.94,a); return vec4(k.rgb*k.a,k.a); } // roll-up banner
   if(h.y>=Q.z){ vec4 k=textureLod(t,vec2(a,1.-(h.y-Q.z)/Q.y),max(0.,log2(float(textureSize(t,0).x)/Q.x*s/F)-.35)+L*4.6); return vec4(k.rgb*mix(1.,.95,a),1.); }
   float p=min(abs(a-.12),abs(a-.88))*Q.x, ft=step(h.y,.022)*step(p,.085);
   if(p<.016||ft>0.){ float sh=ft>0.?.42:.5+.38*(1.-p/.016); return vec4(vec3(.33,.35,.39)*sh,1.); }
@@ -273,7 +285,7 @@ void main(){ FC=gl_FragCoord.xy; scene(); if(L<=0.) return;
     var a = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
     ['R', 'C', 'F', 'PY', 'O1', 'O2', 'L', 'N1', 'N2', 'N3', 'Q1', 'Q2', 'Q3'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
     var T = { B1: 'r1-bg', G1: 'r1-fg', D1: 'r1-door', B2: 'r2-bg', G2: 'r2-fg', B3: 'r3-bg', G3: 'r3-fg', GL: 'glass', S1: 'board1', S2: 'board2', S3: 'board3' }, names = Object.keys(T);
-    function file(k) { return T[k] + (/^S/.test(k) ? (PL.wide ? '-w' : '-t') : ''); }
+    function file(k) { return T[k] + (k === 'S3' ? (PL.wide ? '-w' : '-t') : ''); }
     // Only the reception is needed for the first picture. The other rooms load right after, while the visitor reads the first board.
     var FIRST = ['B1', 'G1', 'D1', 'S1'], left = FIRST.length, queue = [], busy = 0, set = PL.wide;
     names.forEach(function (k, i) { // a 1x1 stand-in until each picture arrives, so nothing ever reads an empty texture
@@ -296,7 +308,7 @@ void main(){ FC=gl_FragCoord.xy; scene(); if(L<=0.) return;
     }
     // the other rooms one after another, in the order the walk reaches them, so on a slow line the next room is always first
     function rest2() { ['B2', 'G2', 'S2', 'GL', 'B3', 'G3', 'S3'].reduce(function (p, k) { return p.then(function () { return load(k, 'low'); }); }, Promise.resolve()); }
-    setTex = function () { if (set !== PL.wide) { set = PL.wide; ['S1', 'S2', 'S3'].forEach(function (k) { load(k, 'high'); }); } }; // phone turned: the other board shapes
+    setTex = function () { if (set !== PL.wide) { set = PL.wide; load('S3', 'high'); } }; // phone turned: the other shape of the last board
     FIRST.forEach(function (k) { load(k, 'high'); });
     }
     cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); ok = false; flat(); });

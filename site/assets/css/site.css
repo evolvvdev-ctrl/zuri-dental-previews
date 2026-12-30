@@ -1022,7 +1022,7 @@ li:nth-child(n+7){--d:6}
 .zd-b-legs{position:absolute;left:0;right:0;top:100%;height:var(--legs,0px)}
 .zd-b-legs::before,.zd-b-legs::after{content:"";position:absolute;top:0;bottom:0;left:calc(12% - 9px);width:18px;background:linear-gradient(90deg,#5A5F68,#8C929B 45%,#4A4F57)}
 .zd-b-legs::after{left:calc(88% - 9px)}
-.zd-walk.is-live .zd-b-legs{display:none}
+.zd-walk.is-live .zd-b-legs{opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
 .zd-b-h{font-family:Rosario,Georgia,serif;font-weight:700;color:#1F3567;letter-spacing:-.012em;line-height:1.02;text-wrap:balance}
 .zd-b-btn{display:flex;align-items:center;justify-content:center;gap:14px;border-radius:10px;font-weight:700;text-decoration:none;white-space:nowrap}
 .zd-b-btn svg{flex:none}
@@ -1279,3 +1279,26 @@ html.zd-walking .zd-bar{transform:translateY(calc(100% + 4px))}
 /* tablets: Dr. Maina's photo beside her text, and the visit box in two columns, instead of one long stack with empty space beside it */
 @media (min-width:640px) and (max-width:900px){.zd-doc{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center;gap:32px}.zd-doc-pic{max-width:none}}
 @media (min-width:601px) and (max-width:1000px){.zd-visit-box{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.zd-visit-a{grid-column:1/-1}.zd-visit-box>div+div{border-left:0;border-top:1px solid #DCE3EC}.zd-visit-box>.zd-visit-c{border-left:1px solid #DCE3EC}}
+/* a phone on its side shows the plain hero card (no walk): it sits below the menu and keeps to the essentials */
+@media (orientation:landscape) and (max-height:499px){
+.zd-walk.is-flat .zd-walk-card{top:94px;bottom:auto;max-height:none;left:max(16px,env(safe-area-inset-left));transform:none;gap:8px;padding:14px 22px;width:min(680px,calc(100% - 32px))}
+.zd-root .zd-walk.is-flat .zd-hcard-h{font-size:clamp(22px,7svh,28px)!important}
+.zd-walk.is-flat .zd-hcard-rev,.zd-walk.is-flat .zd-hcard-p{display:none}
+.zd-walk.is-flat .zd-hcard-top{padding-bottom:8px;margin-bottom:4px}
+}
+@media (orientation:landscape) and (max-height:499px) and (max-width:700px){.zd-walk.is-flat .zd-hcard-cta{display:none}}
+/* upright screens: the still picture is the walk's own first view (turned to the first banner), so the 3D takes over without a jump */
+@media (max-aspect-ratio:4/5){.zd-walk-stage{background-image:url(data:image/webp;base64,UklGRhABAABXRUJQVlA4IAQBAADQBQCdASogACgAPt1cp00opSOiKqwBEBuJQBS5rlDHP1ZtzS8MaXJNRr7ehu+ITZKm+f4ovjIAAP7ejYT4UHypWZKjJY2cEvzTUpAjYo77lbu+5Ly5P9qDLlxzMe3V9kg6vEnveqhEwJ4Ch1l6PsoJ436gPpvfE3Z/RjJsZI6aAq+R4AcUTqn+GEMASlPxxhClcyq/aBmDMf7SXOizY3m44b8utx5QK0ontyeWn2t/WgRDPD3o7SDQczQVG/o77S0b9K3RHAIzh7wAscEWMVdU07TUQ/YsfOJUlrYMfWnlKbOu2uBMosPaf0Z6oERarFAStFytiKFGIRQanveS9GYhGVKQAA==)!important}}
+.zd-walk-gl{transition:opacity .3s}
+/* booking: on stacked layouts the button sits right under the form; side by side it stays under the opening hours */
+.zd-bk-go{display:none}
+@media (max-width:1100px){.zd-bk-go{display:inline-flex;width:100%;margin-top:4px;white-space:nowrap}.zd-bk-side{display:none}}
+@media (max-width:440px){.zd-bk-go{padding:0 18px;gap:10px}.zd-bk-go svg{display:none}}
+.zd-prev-note.is-flash{animation:zdnote .9s ease}
+@keyframes zdnote{0%,100%{box-shadow:0 0 0 0 rgba(238,183,33,0)}30%{box-shadow:0 0 0 4px rgba(238,183,33,.55)}}
+@media (prefers-reduced-motion:reduce){.zd-prev-note.is-flash{animation:none}}
+/* phones: footer links get a thumb-sized tap area (the look stays the same) */
+@media (max-width:700px){.zd-ft-cols ul{gap:0!important}.zd-ft-cols ul a{display:inline-block;padding:8px 0}}
+/* phones: short text links reach further for a thumb, without moving anything */
+@media (max-width:700px){.zd-mlink,.zd-visit-dir,.zd-visit-link,.zd-visit-big,.zd-ft-f>a,.zd-bk-consent a{position:relative}
+.zd-mlink::after,.zd-visit-dir::after,.zd-visit-link::after,.zd-visit-big::after,.zd-ft-f>a::after{content:"";position:absolute;left:-4px;right:-4px;top:-10px;bottom:-10px}}

@@ -50,7 +50,9 @@ window.addEventListener('pointermove', this._move, { passive: true });
 window.addEventListener('scroll', this._scroll, { passive: true, capture: true });
 window.addEventListener('resize', this._resize, { passive: true });
 this._stop = () => { io.disconnect(); if (raf) cancelAnimationFrame(raf); window.removeEventListener('pointermove', this._move); window.removeEventListener('scroll', this._scroll, true); window.removeEventListener('resize', this._resize); };}).call(window);
-(function(){document.querySelectorAll('form.zd-form').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();});var n=document.createElement('p');n.className='zd-prev-note';n.textContent='Preview only. This form is not connected, so nothing typed here is sent.';f.appendChild(n);});})();
+(function(){document.querySelectorAll('form.zd-form').forEach(function(f){var n=document.createElement('p');n.className='zd-prev-note';n.setAttribute('role','status');n.textContent='Preview only. This form is not connected, so nothing typed here is sent.';var go=f.querySelector('.zd-bk-go');if(go)f.insertBefore(n,go);else f.appendChild(n);
+// sending is off in this preview: a filled-in form points to the note (the browser has already flagged any empty required field)
+f.addEventListener('submit',function(e){e.preventDefault();n.classList.remove('is-flash');void n.offsetWidth;n.classList.add('is-flash');if(n.scrollIntoView)n.scrollIntoView({block:'nearest',behavior:'smooth'});});});})();
 
 /* sections come alive once, as they arrive. Without this script, or with reduced motion, everything is simply visible. */
 (function () {

@@ -746,7 +746,7 @@ a.zd-card:hover,.zd-mcard:hover,.zd-chip:hover{transform:none;box-shadow:none!im
 .zd-walk-steps li.is-on span{opacity:1}
 .zd-walk.is-still,.zd-walk.is-flat{height:100vh;height:100svh}
 .zd-walk.is-still .zd-walk-steps,.zd-walk.is-flat .zd-walk-steps{display:none}
-@media (max-width:900px){.zd-walk{height:460vh;height:460svh}
+@media (max-width:900px){.zd-walk{height:540vh;height:540svh}
 .zd-walk-card{left:12px!important;right:12px!important;width:auto;top:auto;bottom:88px;transform:none;gap:10px;padding:20px}
 .zd-root .zd-hcard-h{font-size:32px!important}
 .zd-walk-steps{left:16px;right:16px;top:98px;transform:none;grid-template-columns:repeat(3,1fr)}
@@ -761,7 +761,7 @@ a.zd-card:hover,.zd-mcard:hover,.zd-chip:hover{transform:none;box-shadow:none!im
 .zd-tooth:hover .zd-tooth-body::before{opacity:1;animation:zdgloss 1.6s ease-in-out infinite}
 .zd-hdr{box-shadow:none!important}
 /* sections far below wait until they are needed */
-.zd-pay,.zd-ft{content-visibility:auto;contain-intrinsic-size:auto 800px}
+
 /* ===== what do you need help with: always one screen ===== */
 .zd-help{--g:max(24px,calc(50vw - 672px));--hh:0px;--sp:clamp(330px,31vw,460px);box-sizing:border-box;display:block;height:var(--hp);position:sticky;top:0;background:#FFF;padding:92px var(--g) 20px}
 /* one box below the menu holds the whole section */
@@ -1268,3 +1268,14 @@ select.zd-bk-in{background-color:#F7FAFB;background-image:linear-gradient(45deg,
 .zd-b3{--tint:#F3F4F2}
 .zd-b-sheen{mix-blend-mode:screen;background:linear-gradient(104deg,rgba(255,255,255,0) 14%,rgba(255,255,255,.08) 27%,rgba(255,255,255,0) 41%)}
 .zd-b3 .zd-b-lit{box-shadow:inset 0 3px 0 rgba(255,255,255,.35),inset 0 -4px 0 rgba(0,0,0,.18)}
+
+/* small screens: the Preview tag would sit on the logo or on the content, so it is hidden there */
+@media (max-width:1100px){.zd-prev-badge{display:none}}
+/* phones: the Call/Book bar steps aside while the walk through the clinic fills the screen (the first board has its own buttons) */
+.zd-bar{transition:transform .3s ease}
+html.zd-walking .zd-bar{transform:translateY(calc(100% + 4px))}
+/* the white "Call" button beside the main button in each page's top section: an outline so it reads as a button (on a phone it stood alone as loose text) */
+.zd-root a[href^="tel:"][style*="background: #FFFFFF; color: #1F3567"]{box-shadow:inset 0 0 0 1.5px #1F3567}
+/* tablets: Dr. Maina's photo beside her text, and the visit box in two columns, instead of one long stack with empty space beside it */
+@media (min-width:640px) and (max-width:900px){.zd-doc{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center;gap:32px}.zd-doc-pic{max-width:none}}
+@media (min-width:601px) and (max-width:1000px){.zd-visit-box{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.zd-visit-a{grid-column:1/-1}.zd-visit-box>div+div{border-left:0;border-top:1px solid #DCE3EC}.zd-visit-box>.zd-visit-c{border-left:1px solid #DCE3EC}}

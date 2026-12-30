@@ -50,13 +50,16 @@
   /* The plan for a W x H picture: where each board stands, how big it is, and the camera's path (x by depth z).
      Boards 1 and 2 are roll-up banners (1.2 wide, 1.78 tall, on the floor); board 3 is a wide board on two posts (laptops) or a
      tall one (phones). The camera moves at one steady speed; each board is seen whole for a stretch before the camera walks past it. */
+  function TALL(W, H) { // phones and upright tablets (the bottom bar steps aside while the walk is on screen)
+    return { k1: 0.72, c1: -0.6, r1: 0.62, k2: 0.62, x2: -1.0, o2: -0.5, read: [0.36, 0.46] };
+  }
   function plan(W, H, bar, TOT, TAIL) {
     var s = Math.max(W / 1672, H / 941), f = FSRC * s, wide = W > 900 && W / H > 1.12;
     var TOP = wide ? 94 : 112, BOT = Math.max(18, (bar || 0) + 12), SIDE = wide ? Math.round(W * 0.06) : 12, band = H - TOP - BOT;
     var RS = wide ? Math.max(26, Math.round(W * 0.045)) : 12; // margin beside a roll-up banner
-    function fit(cz) { // distance at which a roll-up banner just fits on screen, seen from depth cz
-      var c = cam(0, cz, W, H), up = (1.78 - c.y) * f / Math.max(60, c.py - TOP), dn = c.y * f / Math.max(60, H - BOT - c.py), ac = 1.2 * f / Math.max(80, W - 2 * RS);
-      return Math.min(4.4, Math.max(2.2, Math.max(up, dn, ac) * 1.03));
+    function fit(cz, k) { // distance at which a roll-up banner (scaled by k) just fits on screen, seen from depth cz
+      k = k || 1; var c = cam(0, cz, W, H), up = (1.78 * k - c.y) * f / Math.max(60, c.py - TOP), dn = c.y * f / Math.max(60, H - BOT - c.py), ac = 1.2 * k * f / Math.max(80, W - 2 * RS);
+      return Math.min(4.4, Math.max(2.2 * k, Math.max(up, dn, ac) * 1.03));
     }
     function roll(D, cx, cz, sx) { // roll-up banner seen whole at distance D from camera (cx, cz), its left edge at screen x = sx
       return { roll: true, n: cz + D, x: cx + (sx - W / 2) / f * D + 0.6, w: 1.2, h: 1.78, y0: 0, D: D, cx: cx, cz: cz, pw: 1.08, ph: 1.626, py0: 0.108 };
@@ -69,16 +72,20 @@
       return { n: cz + D, x: cx + (sx - W / 2) / f * D + w / 2, w: w, h: h, y0: yt - h, D: D, cx: cx, cz: cz, pw: w, ph: h, py0: yt - h };
     }
     var b1, b2, b3, z1 = -Z1, s1 = 0.3, z3, X, D, i, K;
+    var T = TALL(W, H);
     D = fit(z1 + s1);
-    if (wide) b1 = roll(D, 0, z1 + s1, RS); else b1 = roll(D, -0.62, z1 + s1, (W - 1.2 * f / D) / 2);
-    if (b1.x < -0.66) b1.x = -0.66; // clear of the sofa and its rug (they fill x < -1.35 between z -3.17 and -1.14), so it never stands inside them
+    if (wide) b1 = roll(D, 0, z1 + s1, RS);
+    else { // phones and upright tablets: a smaller banner, seen whole from the start, and the camera pans away from it before it grows
+      K = T.k1; D = fit(z1 + 0.3, K) + 0.3; b1 = roll(D, T.c1, z1, 0); b1.x = T.c1; b1.w *= K; b1.h *= K; b1.pw *= K; b1.ph *= K; b1.py0 *= K; b1.k = K;
+    }
+    if (b1.x - b1.w / 2 < -1.26) b1.x = -1.26 + b1.w / 2; // clear of the sofa and its rug (they fill x < -1.35 between z -3.17 and -1.14), so it never stands inside them
     // board 2 stands at the left of the consultation room, clear of the glass door; the camera heads to it, then turns to the door
     var n2 = ZB - 0.18, e2, x2, c2;
     if (wide) {
       e2 = 0.16; D = n2 - e2; K = Math.min(1, D / fit(e2)); // seen whole as the camera steps through the first door
       x2 = Math.max(-1.83 + 0.62 * K, D2X(-0.6 - 0.62 * K)); c2 = 0;
     } else {
-      e2 = 0.42; D = n2 - e2; K = Math.min(1, 0.95 * (D - 0.5) / fit(e2)); x2 = -0.66 - 0.6 * K; c2 = x2; // smaller on phones, so it stays whole while the camera walks up to it
+      K = T.k2; D = fit(0.6, K); e2 = n2 - D; x2 = T.x2; c2 = x2; // smaller on phones; seen whole once the camera has stepped through the door and turned to it
     }
     function D2X(v) { return v; }
     b2 = roll(D, c2, e2, 0); b2.x = x2; b2.w *= K; b2.h *= K; b2.pw *= K; b2.ph *= K; b2.py0 *= K; b2.k = K;
@@ -89,21 +96,34 @@
       X = [[z1, 0], [z1 + 0.9, -0.18], [b1.n + 0.05, Math.max(-0.05, b1.x + 0.84)], [-1.4, 0.16], [-0.7, 0.1], [0.16, 0.02], [1.1, -0.42], [2.4, -0.37], [2.85, -0.18], [ZB + 0.05, -0.14], [Math.min(4.0, z3 - 0.3), -0.46], [z3, cx3]];
     } else {
       z3 = 4.0; b3 = board(2.0, 0.42, z3, (W - bw) / 2); z3 = b3.n - b3.D;
-      X = [[z1, -0.62], [z1 + s1, -0.62], [-2.6, 0.08], [-1.4, 0.16], [0.16, -0.02], [e2, c2], [e2 + 0.5, c2], [ZB - 0.12, 0.42], [z3, 0.42]];
+      // look at board 1, pan right so it slides away while still small, through the first door, turn to board 2, pan right to the glass door
+      var r1 = Math.min(1.15, Math.max(T.r1, b1.x + b1.w / 2 + W / 2 / f * (b1.n - z1 - 0.95) + 0.08));
+      X = [[z1, b1.x], [z1 + 0.3, b1.x], [z1 + 0.95, r1], [-1.3, 0.22], [0.16, -0.05], [Math.min(e2 - 0.25, 0.55), c2], [e2, c2], [e2 + 0.75, -0.2], [ZB - 0.12, 0.42], [z3, 0.42]];
     }
     X = X.filter(function (p, k) { return k === 0 || p[0] > X[k - 1][0] + 0.04; }); // keep the path moving forward
     // the camera moves at one steady speed along its path (sideways steps count too)
-    var N = 1600, PZ = new Float32Array(N + 1), PX = new Float32Array(N + 1), PS = new Float32Array(N + 1);
-    for (i = 0; i <= N; i++) { PZ[i] = z1 + (z3 - z1) * i / N; PX[i] = along(X, PZ[i]); if (i) PS[i] = PS[i - 1] + Math.hypot(PZ[i] - PZ[i - 1], PX[i] - PX[i - 1]); }
+    var o1 = wide ? -0.8 : -1.6, o2 = wide ? ZB - 0.39 : T.o2; // late, quick glass on laptops: board 3 is whole as soon as it shows; early on phones, so the glass never fills the screen
+    var O1 = [o1 - 1.0, o1], O2 = [o2 - (wide ? 0.6 : 1.0), o2];
+    var N = 1600, PZ = new Float32Array(N + 1), PX = new Float32Array(N + 1), PS = new Float32Array(N + 1), WG = new Float32Array(N + 1);
+    for (i = 0; i <= N; i++) { PZ[i] = z1 + (z3 - z1) * i / N; PX[i] = along(X, PZ[i]); }
+    if (!wide) { // on phones the camera eases off while board 1 or 2 is seen whole, so each gets about a third of a screen of scrolling to read
+      var Bs = [b1, b2], j, k2, hit = new Int8Array(N + 1), Lk = [0, 0], L0 = 0, raw = new Float32Array(N + 1);
+      for (i = 0; i <= N; i++) { var cc = cam(PX[i], PZ[i], W, H), oo = [sm(O1[0], O1[1], PZ[i]), sm(O2[0], O2[1], PZ[i])]; hit[i] = -1; for (k2 = 0; k2 < 2; k2++) if (gap(cc, Bs[k2], W, H, TOP - 8, BOT - 6, oo) >= 0) { hit[i] = k2; break; } }
+      for (i = 1; i <= N; i++) { var ds = Math.hypot(PZ[i] - PZ[i - 1], PX[i] - PX[i - 1]); L0 += ds; if (hit[i] >= 0) Lk[hit[i]] += ds; }
+      var run = Math.max(0.5, TOT - TAIL), a = T.read.map(function (r, k) { return Lk[k] > 0.01 ? r / run : 0; }), Lw = (L0 - Lk[0] - Lk[1]) / Math.max(0.2, 1 - a[0] - a[1]);
+      var wk = a.map(function (ak, k) { return Lk[k] > 0.01 ? Math.min(14, Math.max(1, ak * Lw / Lk[k])) : 1; });
+      for (i = 0; i <= N; i++) raw[i] = hit[i] >= 0 ? wk[hit[i]] - 1 : 0;
+      for (i = 0; i <= N; i++) { var acc = 0, cnt = 0; for (j = Math.max(0, i - 12); j <= Math.min(N, i + 12); j++) { acc += raw[j]; cnt++; } WG[i] = acc / cnt; }
+    }
+    for (i = 1; i <= N; i++) PS[i] = PS[i - 1] + Math.hypot(PZ[i] - PZ[i - 1], PX[i] - PX[i - 1]) * (1 + WG[i]);
     var L = PS[N], V = L / Math.max(0.5, TOT - TAIL), zmax = b3.n - 0.4;
     function at(u) { // camera position after u screens of scrolling
-      var s2 = V * u; if (s2 >= L) return { z: Math.min(zmax, z3 + (s2 - L)), x: PX[N] };
+      var s2 = V * u; if (s2 >= L) return { z: Math.min(zmax, z3 + (s2 - L) / (1 + WG[N])), x: PX[N] };
       var lo = 0, hi = N; while (hi - lo > 1) { var m = (lo + hi) >> 1; if (PS[m] <= s2) lo = m; else hi = m; }
       var t = (s2 - PS[lo]) / Math.max(1e-9, PS[hi] - PS[lo]); return { z: PZ[lo] + (PZ[hi] - PZ[lo]) * t, x: PX[lo] + (PX[hi] - PX[lo]) * t };
     }
-    // doors finish opening before the camera reaches them; the glass door waits until board 2 has been read
-    var o1 = wide ? -0.8 : -1.6, o2 = wide ? ZB - 0.39 : Math.min(ZB - 0.45, Math.max(n2 - 1.0, 2.4)); // late, quick glass on laptops: board 3 is whole as soon as it shows
-    return { wide: wide, f: f, V: V, at: at, z0: z1, zs: [z1, e2, z3], B: [b1, b2, b3], X: X, O1: [o1 - 1.0, o1], O2: [o2 - (wide ? 0.6 : 1.0), o2], TOP: TOP, BOT: BOT,
+    // doors finish opening before the camera reaches them (set above, before the path is timed)
+    return { wide: wide, f: f, V: V, at: at, z0: z1, zs: [z1, e2, z3], B: [b1, b2, b3], X: X, O1: O1, O2: O2, TOP: TOP, BOT: BOT,
       stops: [z1, -0.4, ZB - 0.2, z3 + 0.2], zmax: zmax };
   }
 
@@ -112,8 +132,8 @@
   var TAIL = 0.4, TOT = 4, PL = null, SW = 0, SH = 0, DIM = [];
   function setup() {
     SW = stage.clientWidth; SH = stage.clientHeight;
-    var bar = document.querySelector('.zd-bar'), low = bar && getComputedStyle(bar).display !== 'none' ? bar.offsetHeight : 0;
-    PL = plan(SW, SH, low, TOT, TAIL); sec.classList.toggle('is-wide', PL.wide); sec.classList.toggle('is-tall', !PL.wide);
+    // on phones the bottom bar steps aside while the walk is on screen, so it is not counted
+    PL = plan(SW, SH, 0, TOT, TAIL); sec.classList.toggle('is-wide', PL.wide); sec.classList.toggle('is-tall', !PL.wide);
     DIM = [[1080, 1626], [1080, 1626], PL.wide ? [1184, 800] : [640, 928]]; // design size of each board's text layer
     boards.forEach(function (bd, k) { var b = PL.B[k]; if (!b.roll) bd.el.style.setProperty('--legs', (b.py0 / b.ph * DIM[k][1]).toFixed(1) + 'px'); bd.t = ''; });
     if (ok && setTex) setTex();
@@ -127,10 +147,12 @@
     var m = where(all), w = m.w, i, S = PL.stops;
     if (!reduce && next) {
       // the help section fades in quickly, then its content arrives
-      var n = sm(0.05, 0.55, w), c2 = sm(0.3, 0.8, w), lit = c2 > 0.995; next.style.opacity = n > 0.995 ? '' : n.toFixed(3); next.style.setProperty('--c', c2.toFixed(3)); next.style.pointerEvents = c2 < 0.6 ? 'none' : '';
+      // the board's text leaves first, then the white page covers the walk, then the help content arrives (never two texts at once)
+      var n = sm(0.13, 0.34, w), c2 = sm(0.36, 0.74, w), lit = c2 > 0.995; next.style.opacity = n > 0.995 ? '' : n.toFixed(3); next.style.setProperty('--c', c2.toFixed(3)); next.style.pointerEvents = c2 < 0.6 ? 'none' : '';
       if (next.classList.contains('is-merging') === lit) { next.classList.toggle('is-merging', !lit); if (lit) next.dispatchEvent(new Event('zd-lit')); }
     }
     shade.style.opacity = rail.style.opacity = (1 - sm(0, 0.3, w)).toFixed(3);
+    walking(!PL.wide && w < 0.5);
     var room = m.z < S[1] ? 0 : m.z < S[2] ? 1 : 2;
     for (i = 0; i < marks.length; i++) { marks[i].classList.toggle('is-on', i === room); marks[i].style.setProperty('--f', cl((m.z - S[i]) / (S[i + 1] - S[i])).toFixed(3)); }
     if (!reduce) place(m, room);
@@ -162,7 +184,7 @@
   }
   function hide(bd) { if (bd.a !== 0) { bd.el.style.display = 'none'; bd.el.style.pointerEvents = 'none'; bd.a = 0; } }
   function place(m, room) {
-    var c = cam(m.x, m.z, SW, SH), o = doors(m.z), fade = 1 - sm(0, 0.25, m.w);
+    var c = cam(m.x, m.z, SW, SH), o = doors(m.z), fade = 1 - sm(0, 0.08, m.w);
     boards.forEach(function (bd, k) {
       var b = PL.B[k], v = c, a = fade, j, win = null;
       if (ok) {
@@ -320,7 +342,7 @@ void main(){ FC=gl_FragCoord.xy; scene(); if(L<=0.) return;
   function render(all) {
     if (!ok) return; var m = where(all); if (m.w > 0.62) return; var hz = m.w > 0.15 ? 0.5 : 1; if (hz !== soft) { soft = hz; size(); }
     var W = cv.width, H = cv.height, c = cam(m.x, m.z, W, H), o = doors(m.z), i, b;
-    gl.uniform2f(U.R, W, H); gl.uniform3f(U.C, c.x, c.y, c.z); gl.uniform1f(U.L, sm(0, 0.45, m.w)); gl.uniform1f(U.F, c.f); gl.uniform1f(U.PY, H - c.py);
+    gl.uniform2f(U.R, W, H); gl.uniform3f(U.C, c.x, c.y, c.z); gl.uniform1f(U.L, sm(0, 0.16, m.w)); gl.uniform1f(U.F, c.f); gl.uniform1f(U.PY, H - c.py);
     for (i = 0; i < 3; i++) { b = PL.B[i]; gl.uniform3f(U['N' + (i + 1)], b.x, b.n, 0); gl.uniform3f(U['Q' + (i + 1)], b.w, b.h, b.y0); }
     gl.uniform1f(U.O1, o[0]); gl.uniform1f(U.O2, o[1]); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
@@ -375,7 +397,8 @@ void main(){ FC=gl_FragCoord.xy; scene(); if(L<=0.) return;
     cur = t; ui(cur); if (!reduce && ok) { render(cur); if (moving) pace(ms); settle(); }
   }
   function kick() { if (!raf && near) raf = requestAnimationFrame(tick); }
-  if (window.IntersectionObserver) new IntersectionObserver(function (es) { near = es[0].isIntersecting; kick(); }, { rootMargin: '200px 0px' }).observe(sec);
+  var walkOn = null; function walking(on) { if (on !== walkOn) { walkOn = on; document.documentElement.classList.toggle('zd-walking', on); } }
+  if (window.IntersectionObserver) new IntersectionObserver(function (es) { near = es[0].isIntersecting; if (!near) walking(false); kick(); }, { rootMargin: '0px' }).observe(sec);
   window.addEventListener('scroll', kick, { passive: true });
   measure(); window.addEventListener('load', function () { measure(); kick(); });
   window.addEventListener('resize', function () { measure(); if (ok) size(); kick(); if (ok) render(cur); }, { passive: true });

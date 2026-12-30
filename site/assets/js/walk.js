@@ -27,12 +27,15 @@
     var A = P[i], B = P[i + 1], h = B[0] - A[0], t = cl((p - A[0]) / h), t2 = t * t, t3 = t2 * t;
     return (2 * t3 - 3 * t2 + 1) * A[1] + (t3 - 2 * t2 + t) * h * sl(i) + (3 * t2 - 2 * t3) * B[1] + (t3 - t2) * h * sl(i + 1);
   }
+  // upright screens: the whole picture is raised by LIFT (a share of the picture height, so it holds at any canvas resolution)
+  // so the first banner stands close under the menu (set by plan)
+  var LIFT = 0;
   function lens(W, H) { // picture scale; upright screens see a little wider than the photo's own lens, so less sideways walking is needed
     var s = Math.max(W / 1672, H / 941), r = W / H, z = r < 1 ? ((typeof window !== "undefined" && window.ZD_ZOOM) || Math.min(1, 0.6 + Math.max(0, r - 0.8) * 2)) : 1; return s * z;
   }
   function cam(x, z, W, H, yaw) { // camera at depth z, in pixels of a W x H picture, turned by yaw (radians, + to the right)
     var s = lens(W, H), y = Y[0] + (Y[1] - Y[0]) * sm(-1, 0.6, z) + (Y[2] - Y[1]) * sm(ZB - 1, ZB + 0.2, z), v = 430 - 30 * sm(-1.5, 0.6, z) - 20 * sm(ZB - 1, ZB + 0.2, z);
-    return { x: x, y: y, z: z, f: FSRC * s, py: H / 2 - (470.5 - v) * s, yaw: yaw || 0, W: W };
+    return { x: x, y: y, z: z, f: FSRC * s, py: H / 2 - (470.5 - v) * s - LIFT * H, yaw: yaw || 0, W: W };
   }
   function proj(c, X, Y, Z) { // a point in the clinic to screen pixels [x, y, depth along the view]
     var rx = X - c.x, rz = Z - c.z, co = Math.cos(c.yaw), si = Math.sin(c.yaw), xr = co * rx - si * rz, zr = si * rx + co * rz;
@@ -61,11 +64,12 @@
   function TALL(W, H) { // phones and upright tablets (the bottom bar steps aside while the walk is on screen)
     // start 0.8 m in; board 1 to the right of the way in (turned to, 1.45 x its fitting distance); board 2 left of the glass door; board 3 ahead
     // k = banner size (1 = laptop size), m = distance as a multiple of the distance at which it just fits on screen
-    return { zs: 0.8, k1: 0.9, y1: 0.26, side: 0.055, hold: 0.12, k2: 0.9, x2: -1.0, xr2: -0.28, x3: -0.25, xe: -0.25, o1: -1.3, o2: -0.4, ease: 0.35,
+    return { zs: 0.8, k1: 0.9, y1: 0.26, side: 0.055, under: 14, hold: 0.12, k2: 0.9, x2: -1.0, xr2: -0.28, x3: -0.25, xe: -0.25, o1: -1.3, o2: -0.4, ease: 0.35,
       turn2: 2.0, hold2: 0.3 }; // board 2: how long the turn to it takes (m), how long it is faced (m)
   }
   function plan(W, H, bar, TOT, TAIL) {
     var s = lens(W, H), f = FSRC * s, wide = W > 900 && W / H > 1.12;
+    LIFT = 0;
     var TOP = wide ? 94 : 112, BOT = Math.max(18, (bar || 0) + 12), SIDE = wide ? Math.round(W * 0.06) : 12, band = H - TOP - BOT;
     var RS = wide ? Math.max(26, Math.round(W * 0.045)) : 12; // margin beside a roll-up banner
     function fit(cz, k) { // distance at which a roll-up banner (scaled by k) just fits on screen, seen from depth cz
@@ -109,6 +113,10 @@
         }
         if (fits(cam(0, zS, W, H, y1), b1)) break;
       }
+      // raise the picture until the banner's top is T.under pixels below the menu (never lower than the photo's own framing)
+      var c1 = cam(0, zS, W, H, y1), t1 = Math.min(proj(c1, b1.x - b1.w / 2, b1.y0 + b1.h, b1.n)[1], proj(c1, b1.x + b1.w / 2, b1.y0 + b1.h, b1.n)[1]);
+      LIFT = Math.max(0, Math.min(Math.round(t1 - TOP - T.under), Math.floor(H * 0.22))) / H; // the still picture has 22% extra floor for this
+      if (typeof window !== "undefined" && window.ZD_LIFT != null) LIFT = window.ZD_LIFT / H;
     }
     if (b1.x - b1.w / 2 < -1.26) b1.x = -1.26 + b1.w / 2; // clear of the sofa and its rug (they fill x < -1.35 between z -3.17 and -1.14), so it never stands inside them
     // board 2 stands at the left of the consultation room, clear of the glass door; the camera heads to it, then turns to the door
@@ -160,8 +168,11 @@
       var t = (s2 - PS[lo]) / Math.max(1e-9, PS[hi] - PS[lo]); return { z: PZ[lo] + (PZ[hi] - PZ[lo]) * t, x: PX[lo] + (PX[hi] - PX[lo]) * t, yaw: PA[lo] + (PA[hi] - PA[lo]) * t };
     }
     // doors finish opening before the camera reaches them (set above, before the path is timed)
-    return { wide: wide, f: f, V: V, at: at, z0: zS, zs: [zS, e2, z3], B: [b1, b2, b3], X: X, YW: YW, O1: O1, O2: O2, TOP: TOP, BOT: BOT,
-      stops: [zS, -0.4, ZB - 0.2, z3 + 0.2], zmax: zmax };
+    return { wide: wide, f: f, V: V, at: at, z0: zS, zs: [zS, e2, z3], B: [b1, b2, b3], X: X, YW: YW, O1: O1, O2: O2, TOP: TOP, BOT: BOT, lift: Math.round(LIFT * H),
+      stops: [zS, -0.4, ZB - 0.2, z3 + 0.2], zmax: zmax,
+      // the three progress bars, one per board (depths where each fills): the last is full when the walk reaches board 3. On phones a bar
+      // hands over when the next board takes the stage: the first door is open, then board 2 is half out of view
+      bars: wide ? [zS, -0.4, ZB - 0.2, at(TOT - TAIL).z] : [zS, O1[1], n2 - 1.15, at(TOT - TAIL).z] };
   }
 
   /* ---------- timeline ---------- */
@@ -171,6 +182,7 @@
     SW = stage.clientWidth; SH = stage.clientHeight;
     // on phones the bottom bar steps aside while the walk is on screen, so it is not counted
     PL = plan(SW, SH, 0, TOT, TAIL); sec.classList.toggle('is-wide', PL.wide); sec.classList.toggle('is-tall', !PL.wide);
+    sec.style.setProperty('--lift', PL.lift + 'px'); sec.classList.add('is-lift'); // the still picture rises with the 3D view
     DIM = [[1080, 1626], [1080, 1626], PL.wide ? [1184, 800] : [640, 928]]; // design size of each board's text layer
     boards.forEach(function (bd, k) { var b = PL.B[k]; if (!b.roll) bd.el.style.setProperty('--legs', (b.py0 / b.ph * DIM[k][1]).toFixed(1) + 'px'); bd.t = ''; });
     if (ok && setTex) setTex();
@@ -191,7 +203,7 @@
     shade.style.opacity = rail.style.opacity = (1 - sm(0, 0.3, w)).toFixed(3);
     walking(!PL.wide && !flatNow && w < 0.5);
     var room = m.z < S[1] ? 0 : m.z < S[2] ? 1 : 2;
-    for (i = 0; i < marks.length; i++) { marks[i].classList.toggle('is-on', i === room); marks[i].style.setProperty('--f', cl((m.z - S[i]) / (S[i + 1] - S[i])).toFixed(3)); }
+    for (i = 0; i < marks.length; i++) { marks[i].classList.toggle('is-on', i === room); marks[i].style.setProperty('--f', cl((m.z - PL.bars[i]) / (PL.bars[i + 1] - PL.bars[i])).toFixed(3)); }
     if (!reduce) place(m, room);
   }
   /* Lay each board's real text exactly over the board in the picture, so it stays sharp while the camera walks up to it. Where a

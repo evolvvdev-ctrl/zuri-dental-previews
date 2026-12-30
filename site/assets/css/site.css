@@ -1288,7 +1288,10 @@ html.zd-walking .zd-bar{transform:translateY(calc(100% + 4px))}
 }
 @media (orientation:landscape) and (max-height:499px) and (max-width:700px){.zd-walk.is-flat .zd-hcard-cta{display:none}}
 /* upright screens: the still picture is the walk's own first view (turned to the first banner), so the 3D takes over without a jump */
-@media (max-aspect-ratio:4/5){.zd-walk-stage{background-image:url(data:image/webp;base64,UklGRhABAABXRUJQVlA4IAQBAADQBQCdASogACgAPt1cp00opSOiKqwBEBuJQBS5rlDHP1ZtzS8MaXJNRr7ehu+ITZKm+f4ovjIAAP7ejYT4UHypWZKjJY2cEvzTUpAjYo77lbu+5Ly5P9qDLlxzMe3V9kg6vEnveqhEwJ4Ch1l6PsoJ436gPpvfE3Z/RjJsZI6aAq+R4AcUTqn+GEMASlPxxhClcyq/aBmDMf7SXOizY3m44b8utx5QK0ontyeWn2t/WgRDPD3o7SDQczQVG/o77S0b9K3RHAIzh7wAscEWMVdU07TUQ/YsfOJUlrYMfWnlKbOu2uBMosPaf0Z6oERarFAStFytiKFGIRQanveS9GYhGVKQAA==)!important}}
+@media (max-aspect-ratio:4/5){.zd-walk-stage{background-image:url(data:image/webp;base64,UklGRhQBAABXRUJQVlA4IAgBAAAwBgCdASogADEAPt1iqU6opaQjKAwBEBuJQBm/h60FGeA+UY0c173Mo9WEBL8vltBLfA+dwMUwoluAAP7S0D4jfYCEHhdMkAgag7DdgvR9IrkREbSS3c3f30ZmadSnqoliogns1wMcDVBa3gSx1ZujXZdRuQ67Q73rqNbSgFB1D6XwBPQ4onUo1wQk93bYD5fz42BhBRP7FnBEHVXDv0EpwYSuxjOqoMB7VXjQ4x5vaPoKxjUNsDvcV2juwMPQel9znK+pdrZ+r1LaOqcLK16Po4iDT56s/vOJ/sawWtmVSUmQkhidL8OrsNRbBcf41jlyAThKGq5eMA0xeVLiRNbVSkWU5309uAA=)!important;background-size:auto 122.2%!important;background-position:50% calc(var(--lift,0px) * -1)!important}
+/* the still has 22% extra floor below, so it can rise with the 3D view (--lift, set by the walk); hidden until the walk has set it */
+.zd-walk-still{visibility:hidden;inset:0 auto auto 50%;width:auto;height:122.2%;max-width:none;object-fit:fill;transform:translate(-50%,calc(var(--lift,0px) * -1))}
+.zd-walk.is-lift .zd-walk-still{visibility:visible}}
 .zd-walk-gl{transition:opacity .3s}
 /* booking: on stacked layouts the button sits right under the form; side by side it stays under the opening hours */
 .zd-bk-go{display:none}
@@ -1302,3 +1305,13 @@ html.zd-walking .zd-bar{transform:translateY(calc(100% + 4px))}
 /* phones: short text links reach further for a thumb, without moving anything */
 @media (max-width:700px){.zd-mlink,.zd-visit-dir,.zd-visit-link,.zd-visit-big,.zd-ft-f>a,.zd-bk-consent a{position:relative}
 .zd-mlink::after,.zd-visit-dir::after,.zd-visit-link::after,.zd-visit-big::after,.zd-ft-f>a::after{content:"";position:absolute;left:-4px;right:-4px;top:-10px;bottom:-10px}}
+/* phones: a smaller, calmer Book tooth (the tap area stays 56 x 70) */
+@media (max-width:700px){
+.zd-tooth-f{transform:scale(.8);transform-origin:50% 45%;filter:drop-shadow(0 0 .6px rgba(31,53,103,.9)) drop-shadow(0 0 .5px rgba(31,53,103,.6)) drop-shadow(0 3px 4px rgba(31,53,103,.2))}
+.zd-tooth-halo{left:-4px;right:-4px;top:4px;bottom:6px;background:radial-gradient(closest-side,rgba(93,205,211,.4),rgba(93,205,211,.14) 60%,rgba(93,205,211,0))}
+}
+/* phones and tablets: the three progress bars read on both the light ceiling and the dark walls */
+@media (max-width:900px){
+.zd-walk-steps{gap:6px}
+.zd-walk-steps li{height:4px;border-radius:2px;overflow:hidden;background:rgba(255,255,255,.72);box-shadow:0 1px 3px rgba(31,53,103,.28)}
+}
